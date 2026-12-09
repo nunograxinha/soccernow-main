@@ -88,8 +88,9 @@ class TeamServiceTest {
     when(playerRepository.findById(10L)).thenReturn(Optional.of(player));
     when(teamRepository.findTeamsByPlayerId(10L)).thenReturn(List.of(otherTeam));
 
+    List<Long> playerIds = List.of(10L);
     assertThrows(IllegalArgumentException.class, () -> teamService.addPlayerToTeam(2L, 10L));
     assertThrows(
-        IllegalArgumentException.class, () -> teamService.updateTeamPlayers(2L, List.of(10L)));
+        IllegalArgumentException.class, () -> teamService.updateTeamPlayers(2L, playerIds));
   }
 }
