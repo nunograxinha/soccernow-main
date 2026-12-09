@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <aside class="sidebar" th:fragment="sidebar(activePage)"
+         th:data-csrf-token="${_csrf != null ? _csrf.token : ''}"
+         th:data-csrf-header="${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}">
+    <a th:href="@{/menu}" class="sidebar-brand">
+      <span class="sidebar-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="m12 7 3.2 2.3-1.2 3.8h-4l-1.2-3.8L12 7Z"></path>
+          <path d="m8.8 9.3-3.5-.8M15.2 9.3l3.5-.8M10 13.1l-2.2 3M14 13.1l2.2 3M7.8 16.1l-2.1 1.4M16.2 16.1l2.1 1.4"></path>
+        </svg>
+      </span>
+      <span class="sidebar-brand-text">
+        <span class="sidebar-brand-title">SoccerNow</span>
+        <span class="sidebar-brand-sub">Futsal Hub</span>
+      </span>
+    </a>
+
+    <button class="sidebar-toggle" type="button" aria-controls="sidebarNavigation" aria-expanded="false" aria-label="Open navigation menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg>
+    </button>
+
+    <div class="sidebar-navigation" id="sidebarNavigation">
+      <nav aria-label="Primary navigation">
+        <div class="nav-section-label">Management</div>
+        <ul class="nav-links">
+          <li>
+            <a th:href="@{/menu}" class="nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'">
+              <span>&#9638;</span> <span>Overview</span>
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/matches}" class="nav-link" th:classappend="${activePage == 'matches'} ? ' active'">
+              <span>&#9917;</span> <span>Matches</span>
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/teams}" class="nav-link" th:classappend="${activePage == 'teams'} ? ' active'">
+              <span aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="7" r="2.5"></circle>
+                  <circle cx="5.5" cy="9" r="1.8"></circle>
+                  <circle cx="18.5" cy="9" r="1.8"></circle>
+                  <path d="M7.5 19v-1a4.5 4.5 0 0 1 9 0v1"></path>
+                  <path d="M2.5 18v-.7a3.5 3.5 0 0 1 4.6-3.3M21.5 18v-.7a3.5 3.5 0 0 0-4.6-3.3"></path>
+                </svg>
+              </span> <span>Teams &amp; Squads</span>
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/championships}" class="nav-link" th:classappend="${activePage == 'championships'} ? ' active'">
+              <span>&#127942;</span> <span>Championships</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="nav-section-label">Directory</div>
+        <ul class="nav-links">
+          <li>
+            <a th:href="@{/players}" class="nav-link" th:classappend="${activePage == 'players'} ? ' active'">
+              <span>&#127939;</span> <span>Players</span>
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/referees}" class="nav-link" th:classappend="${activePage == 'referees'} ? ' active'">
+              <span>&#9201;</span> <span>Referees</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="nav-section-label" th:if="${isAdmin}">Developer</div>
+        <ul class="nav-links" th:if="${isAdmin}">
+          <li>
+            <a th:href="@{/swagger-ui.html}" target="_blank" class="nav-link">
+              <span>&#9889;</span> <span>Swagger REST API</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-footer-btn" onclick="openChangePasswordModal()">
+          Change Password
+        </button>
+        <form th:action="@{/logout}" method="post" class="logout-form">
+          <button type="submit">Sign Out</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="changePasswordModal">
+      <div class="modal-card" style="max-width: 420px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Change Password</h3>
+          <button type="button" class="modal-close" onclick="closeModal('changePasswordModal')">&times;</button>
+        </div>
+        <form id="changePasswordForm" onsubmit="submitChangePassword(event)">
+          <div class="form-field">
+            <label>Current Password</label>
+            <input type="password" id="cpCurrent" placeholder="Enter current password" required>
+          </div>
+          <div class="form-field">
+            <label>New Password</label>
+            <input type="password" id="cpNew" placeholder="At least 6 characters" minlength="6" required>
+          </div>
+          <div class="form-field">
+            <label>Confirm New Password</label>
+            <input type="password" id="cpConfirm" placeholder="Repeat new password" minlength="6" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('changePasswordModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script th:src="@{/js/sidebar.js}" defer></script>
+  </aside>
+</body>
+</html>

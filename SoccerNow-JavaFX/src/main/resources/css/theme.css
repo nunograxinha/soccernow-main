@@ -1,0 +1,205 @@
+.root {
+  -fx-font-family: "Segoe UI", "Inter", Arial, sans-serif;
+  -fx-background-color: #eef2f1;
+}
+
+.hero-bg {
+  -fx-background-color: linear-gradient(to bottom right, #173c36, #1d4d44, #28564b);
+}
+
+.card-pane {
+  -fx-background-color: #ffffff;
+  -fx-background-radius: 16px;
+  -fx-border-color: #e2e8f0;
+  -fx-border-radius: 16px;
+  -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.14), 24, 0, 0, 8);
+}
+
+.label {
+  -fx-text-fill: #1e293b;
+}
+
+.button {
+  -fx-background-color: #176b55;
+  -fx-text-fill: #ffffff;
+  -fx-font-weight: bold;
+  -fx-background-radius: 8px;
+  -fx-padding: 8px 16px;
+  -fx-cursor: hand;
+}
+
+.button:hover {
+  -fx-background-color: #125743;
+}
+
+.button-emerald {
+  -fx-background-color: #176b55;
+  -fx-text-fill: #ffffff;
+}
+
+.button-emerald:hover {
+  -fx-background-color: #125743;
+}
+
+.button-secondary {
+  -fx-background-color: #ffffff;
+  -fx-text-fill: #173c36;
+  -fx-border-color: #cbd5e1;
+  -fx-border-radius: 8px;
+}
+
+.button-secondary:hover {
+  -fx-background-color: #edf7f1;
+  -fx-border-color: #176b55;
+  -fx-text-fill: #173c36;
+}
+
+.button-danger {
+  -fx-background-color: #fef2f2;
+  -fx-text-fill: #dc2626;
+  -fx-border-color: #fecaca;
+  -fx-border-radius: 8px;
+}
+
+.button-danger:hover {
+  -fx-background-color: #ef4444;
+  -fx-text-fill: #ffffff;
+}
+
+.text-field, .password-field {
+  -fx-background-color: #f8fafc;
+  -fx-border-color: #cbd5e1;
+  -fx-border-radius: 8px;
+  -fx-background-radius: 8px;
+  -fx-padding: 7px 10px;
+}
+
+.combo-box {
+  -fx-background-color: #f8fafc;
+  -fx-border-color: #cbd5e1;
+  -fx-border-radius: 8px;
+  -fx-background-radius: 8px;
+  -fx-padding: 2px 6px;
+}
+
+.combo-box .combo-box {
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-border-color: transparent;
+  -fx-border-width: 0;
+  -fx-padding: 0;
+}
+
+.page-banner {
+  -fx-background-color: #173c36;
+  -fx-padding: 18px 24px;
+}
+
+.page-banner-title {
+  -fx-text-fill: #ffffff;
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+}
+
+.page-banner-sub {
+  -fx-text-fill: #a9d8c6;
+  -fx-font-size: 12px;
+}
+
+.section-card {
+  -fx-background-color: #ffffff;
+  -fx-background-radius: 12px;
+  -fx-border-color: #dbe3e0;
+  -fx-border-radius: 12px;
+  -fx-padding: 16px 18px;
+}
+
+.section-title {
+  -fx-text-fill: #173c36;
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+}
+
+.field-label {
+  -fx-text-fill: #475569;
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+}
+
+.footer-bar {
+  -fx-background-color: #ffffff;
+  -fx-border-color: #dbe3e0 transparent transparent transparent;
+  -fx-padding: 14px 24px;
+}
+
+.text-field:focused, .password-field:focused, .combo-box:focused {
+  -fx-background-color: #ffffff;
+  -fx-border-color: #176b55;
+}
+
+.scroll-pane {
+  -fx-background-color: transparent;
+  -fx-background: #eef2f1;
+}
+
+.scroll-pane > .viewport {
+  -fx-background-color: #eef2f1;
+}
+
+.list-view {
+  -fx-background-color: #f8fafc;
+  -fx-border-color: #cbd5e1;
+  -fx-border-radius: 8px;
+  -fx-background-radius: 8px;
+  -fx-padding: 2px;
+}
+
+.list-view .list-cell:filled:selected {
+  -fx-background-color: #edf7f1;
+  -fx-text-fill: #173c36;
+}
+
+.table-view {
+  -fx-background-color: #ffffff;
+  -fx-border-color: #e2e8f0;
+  -fx-border-radius: 12px;
+  -fx-background-radius: 12px;
+}
+
+.table-view .column-header-background {
+  -fx-background-color: #173c36;
+  -fx-background-radius: 12px 12px 0 0;
+  -fx-padding: 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent rgba(255, 255, 255, 0.08) transparent transparent;
+  -fx-size: 38px;
+}
+
+.table-view .column-header .label {
+  -fx-text-fill: #f8fafc;
+  -fx-font-weight: bold;
+  -fx-font-size: 12px;
+  -fx-alignment: CENTER_LEFT;
+  -fx-padding: 0 10px;
+}
+
+.table-cell {
+  -fx-padding: 8px 10px;
+  -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell:odd {
+  -fx-background-color: #f8fafc;
+}
+
+.table-row-cell:selected {
+  -fx-background-color: #edf7f1;
+}
+
+.table-row-cell:selected .text {
+  -fx-fill: #0f172a;
+}

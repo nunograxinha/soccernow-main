@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoccerNow — Dashboard</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></aside>
+
+    <main class="main-area">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">
+            Signed in as <span th:text="${user}">Admin</span> &bull; Role:
+            <span class="badge badge-emerald" th:text="${role}">ADMIN</span>
+          </p>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" onclick="refreshCurrentPage()">&#8635; Refresh</button>
+          <a th:if="${isAdmin}" th:href="@{/matches}" class="btn btn-primary">+ Manage Matches</a>
+          <a th:if="${isReferee}" th:href="@{/matches}" class="btn btn-primary">Officiate Matches</a>
+          <a th:if="${isPlayer and !#lists.isEmpty(myTeams)}" th:href="@{/matches(myTeam=true)}" class="btn btn-primary">My Team Matches</a>
+          <a th:if="${isPlayer and !#lists.isEmpty(myTeams)}" th:href="@{/players(myTeam=true)}" class="btn btn-secondary">My Teammates</a>
+          <a th:if="${!isPlayer or #lists.isEmpty(myTeams)}" th:href="@{/teams}" class="btn btn-secondary">View Teams</a>
+        </div>
+      </header>
+
+      <!-- Player's Team Overview Banner -->
+      <section class="my-team-card" th:if="${isPlayer and !#lists.isEmpty(myTeams)}">
+        <div class="card-header" style="margin-bottom: 12px;">
+          <div>
+            <span class="badge badge-emerald" style="margin-bottom: 6px; display: inline-block;">My Team</span>
+            <h3 class="card-title" style="margin: 0;" th:text="${myTeams[0].name}">Team Name</h3>
+            <p style="margin: 4px 0 0; color: #475569; font-size: 0.9rem;">
+              <span th:text="${myTeams[0].city ?: 'Club'}">City</span>
+              &bull;
+              <span th:text="${(myTeams[0].players != null ? #lists.size(myTeams[0].players) : 0) + ' squad players'}">5 squad players</span>
+              <span th:if="${myTeams[0].achievements != null and !#strings.isEmpty(myTeams[0].achievements)}"
+                    th:text="${' • ' + myTeams[0].achievements}"></span>
+            </p>
+          </div>
+          <div class="action-group">
+            <a th:href="@{/players(myTeam=true)}" class="btn btn-sm btn-cobalt">Squad Roster</a>
+            <a th:href="@{/matches(myTeam=true)}" class="btn btn-sm btn-secondary">Team Fixtures</a>
+          </div>
+        </div>
+        <div class="fixture-list" th:if="${!#lists.isEmpty(myUpcomingMatches)}">
+          <div class="fixture-item" th:each="m : ${myUpcomingMatches}">
+            <div class="fixture-team home" th:text="${teamNames[m.homeTeamId]}">Home</div>
+            <div class="score-pill upcoming" th:text="${m.status}">SCHEDULED</div>
+            <div class="fixture-team away" th:text="${teamNames[m.awayTeamId]}">Away</div>
+            <div class="fixture-meta" th:text="${m.location + ' • ' + m.dateTime}">Arena</div>
+          </div>
+        </div>
+        <p th:if="${#lists.isEmpty(myUpcomingMatches)}" style="color: #64748b; font-size: 0.88rem; margin: 0;">
+          No upcoming fixtures scheduled for your team yet.
+        </p>
+      </section>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid">
+        <a th:href="@{/matches}" class="kpi-card">
+          <div>
+            <div class="kpi-label">Total Matches</div>
+            <div class="kpi-value" th:text="${totalMatches}">0</div>
+          </div>
+          <div class="kpi-icon kpi-cobalt">&#9917;</div>
+        </a>
+
+        <a th:href="@{/teams}" class="kpi-card">
+          <div>
+            <div class="kpi-label">Registered Teams</div>
+            <div class="kpi-value" th:text="${totalTeams}">0</div>
+          </div>
+          <div class="kpi-icon kpi-emerald" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7" r="2.5"></circle>
+              <circle cx="5.5" cy="9" r="1.8"></circle>
+              <circle cx="18.5" cy="9" r="1.8"></circle>
+              <path d="M7.5 19v-1a4.5 4.5 0 0 1 9 0v1"></path>
+              <path d="M2.5 18v-.7a3.5 3.5 0 0 1 4.6-3.3M21.5 18v-.7a3.5 3.5 0 0 0-4.6-3.3"></path>
+            </svg>
+          </div>
+        </a>
+
+        <a th:href="@{/players}" class="kpi-card">
+          <div>
+            <div class="kpi-label">Active Players</div>
+            <div class="kpi-value" th:text="${totalPlayers}">0</div>
+          </div>
+          <div class="kpi-icon kpi-navy">&#127939;</div>
+        </a>
+
+        <a th:href="@{/championships}" class="kpi-card">
+          <div>
+            <div class="kpi-label">Championships</div>
+            <div class="kpi-value" th:text="${totalChampionships}">0</div>
+          </div>
+          <div class="kpi-icon kpi-amber">&#127942;</div>
+        </a>
+      </section>
+
+      <!-- Main Analytics Grid -->
+      <section class="dashboard-grid">
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <!-- Recent Results -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Final Scores</h3>
+              <a th:href="@{/matches(status='FINISHED')}" class="btn btn-sm btn-emerald">See All</a>
+            </div>
+            <div class="fixture-list" th:if="${!#lists.isEmpty(recentFinished)}">
+              <div class="fixture-item" th:each="m : ${recentFinished}">
+                <div class="fixture-team home" th:text="${teamNames[m.homeTeamId]}">Home</div>
+                <div class="score-pill" th:text="${m.homeGoals + ' - ' + m.awayGoals}">0 - 0</div>
+                <div class="fixture-team away" th:text="${teamNames[m.awayTeamId]}">Away</div>
+                <div class="fixture-meta" th:text="${m.location + ' • ' + m.dateTime}">Arena</div>
+              </div>
+            </div>
+            <p th:if="${#lists.isEmpty(recentFinished)}" style="color: #64748b; font-size: 0.9rem;">
+              No completed matches recorded yet.
+            </p>
+          </div>
+
+          <!-- Upcoming Fixtures -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Upcoming Fixtures</h3>
+              <a th:href="@{/matches(status='UPCOMING')}" class="btn btn-sm btn-cobalt">Schedule</a>
+            </div>
+            <div class="fixture-list" th:if="${!#lists.isEmpty(upcomingMatches)}">
+              <div class="fixture-item" th:each="m : ${upcomingMatches}">
+                <div class="fixture-team home" th:text="${teamNames[m.homeTeamId]}">Home</div>
+                <div class="score-pill upcoming" th:text="${m.status}">SCHEDULED</div>
+                <div class="fixture-team away" th:text="${teamNames[m.awayTeamId]}">Away</div>
+                <div class="fixture-meta" th:text="${m.location + ' • ' + m.dateTime}">Arena</div>
+              </div>
+            </div>
+            <p th:if="${#lists.isEmpty(upcomingMatches)}" style="color: #64748b; font-size: 0.9rem;">
+              No upcoming matches scheduled.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Top Scorers & Officials -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Top Scorers</h3>
+              <span class="badge badge-emerald">Golden Boot</span>
+            </div>
+            <ul class="scorer-list" th:if="${!#lists.isEmpty(topScorers)}">
+              <li class="scorer-row" th:each="entry, stat : ${topScorers}">
+                <div class="scorer-info">
+                  <span class="rank-badge" th:text="${stat.count}">1</span>
+                  <strong th:text="${entry.key}">Player Name</strong>
+                </div>
+                <span class="badge badge-cobalt" th:text="${entry.value + (entry.value == 1 ? ' goal' : ' goals')}">2 goals</span>
+              </li>
+            </ul>
+            <p th:if="${#lists.isEmpty(topScorers)}" style="color: #64748b; font-size: 0.9rem;">
+              No player goals recorded yet.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Officiating Pool</h3>
+              <a th:href="@{/referees}" class="btn btn-sm btn-secondary">Directory</a>
+            </div>
+            <p style="color: #475569; font-size: 0.93rem; line-height: 1.6; margin: 0;">
+              Currently <strong th:text="${totalReferees}">0</strong> registered match officials available for friendly and championship fixtures.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

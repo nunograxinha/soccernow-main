@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoccerNow — Matches</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar('matches')}"></aside>
+
+    <main class="main-area">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Matches &amp; Scoreboard</h1>
+          <p class="page-subtitle">Schedule 5-a-side futsal fixtures, update match status, and record final scores.</p>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" onclick="refreshCurrentPage()">&#8635; Refresh</button>
+          <button th:if="${isAdmin}" type="button" class="btn btn-primary" onclick="openModal('scheduleMatchModal')">
+            + Schedule Match
+          </button>
+        </div>
+      </header>
+
+      <!-- Filters -->
+      <section class="filter-card">
+        <form method="get" th:action="@{/matches}" class="filter-form">
+          <div class="filter-group">
+            <label>Status</label>
+            <select name="status">
+              <option value="">All Statuses</option>
+              <option value="FINISHED" th:selected="${param.status != null and param.status[0] == 'FINISHED'}">Finished</option>
+              <option value="UPCOMING" th:selected="${param.status != null and param.status[0] == 'UPCOMING'}">Upcoming</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Home Goals (Min–Max)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" name="minHomeGoals" placeholder="Min" th:value="${param.minHomeGoals}" class="short-input">
+              <input type="number" name="maxHomeGoals" placeholder="Max" th:value="${param.maxHomeGoals}" class="short-input">
+            </div>
+          </div>
+          <div class="filter-group">
+            <label>Away Goals (Min–Max)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" name="minAwayGoals" placeholder="Min" th:value="${param.minAwayGoals}" class="short-input">
+              <input type="number" name="maxAwayGoals" placeholder="Max" th:value="${param.maxAwayGoals}" class="short-input">
+            </div>
+          </div>
+          <div class="filter-group">
+            <label>Location</label>
+            <input type="text" name="location" placeholder="Search arena..." th:value="${param.location}">
+          </div>
+          <div class="filter-group">
+            <label>Time of Day</label>
+            <select name="timeOfDay">
+              <option value="">Any Time</option>
+              <option value="MORNING" th:selected="${param.timeOfDay != null and param.timeOfDay[0] == 'MORNING'}">Morning</option>
+              <option value="AFTERNOON" th:selected="${param.timeOfDay != null and param.timeOfDay[0] == 'AFTERNOON'}">Afternoon</option>
+              <option value="EVENING" th:selected="${param.timeOfDay != null and param.timeOfDay[0] == 'EVENING'}">Evening</option>
+            </select>
+          </div>
+          <label class="my-team-filter" th:if="${isPlayer and !#sets.isEmpty(myTeamIds)}">
+            <input type="checkbox" name="myTeam" value="true" th:checked="${myTeam}">
+            <span>My Team Only</span>
+          </label>
+          <div class="filter-controls">
+            <div class="sort-pair">
+              <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                  <option value="date" th:selected="${sort == 'date'}">Date &amp; Time</option>
+                  <option value="status" th:selected="${sort == 'status'}">Status</option>
+                  <option value="location" th:selected="${sort == 'location'}">Location</option>
+                  <option value="homeGoals" th:selected="${sort == 'homeGoals'}">Home Goals</option>
+                  <option value="awayGoals" th:selected="${sort == 'awayGoals'}">Away Goals</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Order</label>
+                <select name="dir">
+                  <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
+                  <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-cobalt">Apply</button>
+              <a th:href="@{/matches}" class="btn btn-secondary">Reset</a>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Table -->
+      <section class="table-card">
+        <table class="matches-table">
+          <thead>
+            <tr>
+              <th>Fixture</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>Venue &amp; Period</th>
+              <th>Date &amp; Time</th>
+              <th class="match-actions" th:if="${canManageMatches}">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="match : ${matches}"
+                th:classappend="${isPlayer and (myTeamIds.contains(match.homeTeamId) or myTeamIds.contains(match.awayTeamId)) ? 'my-team-row' : ''}">
+              <td>
+                <strong th:text="${teamNames[match.homeTeamId]}">Home</strong>
+                <span style="color:#94a3b8; margin: 0 6px;">vs</span>
+                <strong th:text="${teamNames[match.awayTeamId]}">Away</strong>
+                <div style="font-size: 0.76rem; color: #64748b; margin-top: 2px;"
+                     th:text="${match.friendly ? 'Friendly Match' : 'Championship Fixture'}">Type</div>
+              </td>
+              <td>
+                <span class="score-pill" th:if="${match.homeGoals != null and match.awayGoals != null}"
+                      th:text="${match.homeGoals + ' - ' + match.awayGoals}">0 - 0</span>
+                <span class="badge badge-slate" th:if="${match.homeGoals == null or match.awayGoals == null}">TBD</span>
+              </td>
+              <td>
+                <span class="badge"
+                      th:classappend="${match.status == 'FINISHED' ? ' badge-emerald' : (match.status == 'CANCELLED' ? ' badge-rose' : (match.status == 'POSTPONED' ? ' badge-amber' : ' badge-cobalt'))}"
+                      th:text="${match.status}">SCHEDULED</span>
+              </td>
+              <td>
+                <div th:text="${match.location}">Arena</div>
+                <div style="font-size:0.78rem; color:#64748b;" th:text="${matchPeriods[match.id]}">Evening</div>
+              </td>
+              <td th:text="${match.dateTime}">2026-12-10 20:30</td>
+              <td class="match-actions" th:if="${canManageMatches}">
+                <div class="action-group">
+                  <button type="button" class="btn btn-sm btn-emerald"
+                          th:if="${match.status == 'IN_PROGRESS' or match.status == 'FINISHED'}"
+                          th:data-id="${match.id}"
+                          th:data-home="${teamNames[match.homeTeamId]}"
+                          th:data-away="${teamNames[match.awayTeamId]}"
+                          th:data-home-goals="${match.homeGoals}"
+                          th:data-away-goals="${match.awayGoals}"
+                          onclick="openScoreModal(this)">Score</button>
+                  <button type="button" class="btn btn-sm btn-secondary"
+                          th:if="${match.status == 'IN_PROGRESS' or match.status == 'FINISHED'}"
+                          th:data-id="${match.id}"
+                          th:data-home-id="${match.homeTeamId}"
+                          th:data-away-id="${match.awayTeamId}"
+                          th:data-home="${teamNames[match.homeTeamId]}"
+                          th:data-away="${teamNames[match.awayTeamId]}"
+                          onclick="openStatsModal(this)">Stats</button>
+                  <button type="button" class="btn btn-sm btn-cobalt"
+                          th:data-id="${match.id}"
+                          th:data-status="${match.status}"
+                          th:data-dt="${match.dateTime}"
+                          onclick="openStatusModal(this)">Status</button>
+                  <button th:if="${isAdmin}" type="button" class="btn btn-sm btn-danger"
+                          th:onclick="|confirmAndDelete('/api/matches/${match.id}', 'match')|">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(matches)}">
+              <td th:colspan="${canManageMatches ? 6 : 5}" style="text-align:center; padding: 36px; color: #64748b;">
+                No matches match your current filter criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- Schedule Match Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="scheduleMatchModal">
+    <div class="modal-card" style="max-width: 640px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Schedule Futsal Match</h3>
+        <button type="button" class="modal-close" onclick="closeModal('scheduleMatchModal')">&times;</button>
+      </div>
+      <form onsubmit="submitNewMatch(event)">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Date &amp; Time (yyyy-MM-dd HH:mm)</label>
+            <input type="text" id="mDateTime" placeholder="2026-12-20 19:30" required>
+          </div>
+          <div class="form-field">
+            <label>Venue / Location</label>
+            <input type="text" id="mLocation" placeholder="Lisbon Arena" required>
+          </div>
+
+          <div class="form-field">
+            <label>Home Team</label>
+            <select id="mHomeTeam" onchange="loadSquad('home')" required>
+              <option value="">Select team...</option>
+              <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"></option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Away Team</label>
+            <select id="mAwayTeam" onchange="loadSquad('away')" required>
+              <option value="">Select team...</option>
+              <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"></option>
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label>Home Starters (Select exactly 5)</label>
+            <div id="homeStartersBox" class="checkbox-list">Select a home team first.</div>
+          </div>
+          <div class="form-field full">
+            <label>Home Goalkeeper (Must be among selected starters)</label>
+            <select id="mHomeGk" required></select>
+          </div>
+
+          <div class="form-field full">
+            <label>Away Starters (Select exactly 5)</label>
+            <div id="awayStartersBox" class="checkbox-list">Select an away team first.</div>
+          </div>
+          <div class="form-field full">
+            <label>Away Goalkeeper (Must be among selected starters)</label>
+            <select id="mAwayGk" required></select>
+          </div>
+
+          <div class="form-field">
+            <label>Main Referee</label>
+            <select id="mMainRef" required>
+              <option th:each="r : ${referees}" th:value="${r.id}"
+                      th:text="${r.username + (r.certified ? ' (Certified)' : '')}"></option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Championship (Optional if Friendly)</label>
+            <select id="mChampionship">
+              <option value="">Friendly Match (None)</option>
+              <option th:each="c : ${championships}" th:value="${c.id}" th:text="${c.name}"></option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('scheduleMatchModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Schedule Match</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Score Modal -->
+  <div th:if="${canManageMatches}" class="modal-overlay" id="scoreModal">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Final Score</h3>
+        <button type="button" class="modal-close" onclick="closeModal('scoreModal')">&times;</button>
+      </div>
+      <form onsubmit="submitScore(event)">
+        <input type="hidden" id="scoreMatchId">
+        <div class="form-grid">
+          <div class="form-field">
+            <label id="lblHomeTeamScore">Home Goals</label>
+            <input type="number" min="0" id="txtHomeGoals" required>
+          </div>
+          <div class="form-field">
+            <label id="lblAwayTeamScore">Away Goals</label>
+            <input type="number" min="0" id="txtAwayGoals" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('scoreModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Result</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Match Statistics Modal -->
+  <div th:if="${canManageMatches}" class="modal-overlay" id="statsModal">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="statsModalTitle">Match Statistics</h3>
+        <button type="button" class="modal-close" onclick="closeModal('statsModal')">&times;</button>
+      </div>
+      <div id="statsListContainer" style="margin-bottom: 18px;">
+        <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Loading statistics...</p>
+      </div>
+      <form onsubmit="submitMatchStat(event)" style="border-top: 1px solid #e2e8f0; padding-top: 16px;">
+        <input type="hidden" id="statsMatchId">
+        <div class="form-field">
+          <label>Player</label>
+          <select id="statsPlayerSelect" required>
+            <option value="">Loading players...</option>
+          </select>
+        </div>
+        <div class="form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="form-field">
+            <label>Goals</label>
+            <input type="number" min="0" value="1" id="statsGoals" required>
+          </div>
+          <div class="form-field">
+            <label>Yellow Cards</label>
+            <input type="number" min="0" max="2" value="0" id="statsYellow" required>
+          </div>
+          <div class="form-field">
+            <label>Red Cards</label>
+            <input type="number" min="0" max="1" value="0" id="statsRed" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('statsModal')">Close</button>
+          <button type="submit" class="btn btn-primary">+ Record Stat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Update Status Modal -->
+  <div th:if="${canManageMatches}" class="modal-overlay" id="statusModal">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Update Match Status</h3>
+        <button type="button" class="modal-close" onclick="closeModal('statusModal')">&times;</button>
+      </div>
+      <form onsubmit="submitStatus(event)">
+        <input type="hidden" id="statusMatchId">
+        <div class="form-field">
+          <label>Match Status</label>
+          <select id="selMatchStatus">
+            <option value="SCHEDULED">SCHEDULED</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="POSTPONED">POSTPONED</option>
+            <option value="CANCELLED">CANCELLED</option>
+            <option value="FINISHED">FINISHED</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Date &amp; Time (yyyy-MM-dd HH:mm)</label>
+          <input type="text" id="txtStatusDateTime" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('statusModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script th:if="${canManageMatches}">
+    async function loadSquad(side) {
+      const teamId = document.getElementById(side === 'home' ? 'mHomeTeam' : 'mAwayTeam').value;
+      const box = document.getElementById(side === 'home' ? 'homeStartersBox' : 'awayStartersBox');
+      const gkSelect = document.getElementById(side === 'home' ? 'mHomeGk' : 'mAwayGk');
+      gkSelect.innerHTML = '';
+      if (!teamId) {
+        box.textContent = 'Select a team first.';
+        return;
+      }
+      const players = await apiRequest('/api/teams/' + teamId + '/players', 'GET');
+      if (!players || players.length === 0) {
+        box.textContent = 'This team has no players yet (need 5).';
+        return;
+      }
+      box.innerHTML = players.map(p => `
+        <label class="checkbox-item">
+          <input type="checkbox" name="${side}Starter" value="${p.id}" data-name="${p.username}" onchange="syncGoalkeepers('${side}')" checked>
+          <span>${p.username} (${p.position || 'Player'})</span>
+        </label>
+      `).join('');
+      syncGoalkeepers(side);
+    }
+
+    function syncGoalkeepers(side) {
+      const checked = Array.from(document.querySelectorAll(`input[name="${side}Starter"]:checked`));
+      const gkSelect = document.getElementById(side === 'home' ? 'mHomeGk' : 'mAwayGk');
+      gkSelect.innerHTML = checked.map(cb => `<option value="${cb.value}">${cb.dataset.name}</option>`).join('');
+    }
+
+    async function submitNewMatch(e) {
+      e.preventDefault();
+      const homeIds = Array.from(document.querySelectorAll('input[name="homeStarter"]:checked')).map(c => Number(c.value));
+      const awayIds = Array.from(document.querySelectorAll('input[name="awayStarter"]:checked')).map(c => Number(c.value));
+      const champVal = document.getElementById('mChampionship').value;
+
+      const payload = {
+        dateTime: document.getElementById('mDateTime').value.trim(),
+        location: document.getElementById('mLocation').value.trim(),
+        homeTeamId: Number(document.getElementById('mHomeTeam').value),
+        awayTeamId: Number(document.getElementById('mAwayTeam').value),
+        homePlayerIds: homeIds,
+        awayPlayerIds: awayIds,
+        homeGoalkeeperId: Number(document.getElementById('mHomeGk').value),
+        awayGoalkeeperId: Number(document.getElementById('mAwayGk').value),
+        mainRefereeId: Number(document.getElementById('mMainRef').value),
+        friendly: !champVal,
+        championshipId: champVal ? Number(champVal) : null
+      };
+
+      try {
+        await apiRequest('/api/matches', 'POST', payload);
+        showToast('Match scheduled successfully!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openScoreModal(btn) {
+      document.getElementById('scoreMatchId').value = btn.dataset.id;
+      document.getElementById('lblHomeTeamScore').textContent = btn.dataset.home + ' Goals';
+      document.getElementById('lblAwayTeamScore').textContent = btn.dataset.away + ' Goals';
+      document.getElementById('txtHomeGoals').value = btn.dataset.homeGoals ?? '';
+      document.getElementById('txtAwayGoals').value = btn.dataset.awayGoals ?? '';
+      openModal('scoreModal');
+    }
+
+    async function submitScore(e) {
+      e.preventDefault();
+      const id = document.getElementById('scoreMatchId').value;
+      try {
+        await apiRequest('/api/matches/' + id + '/result', 'PUT', {
+          homeGoals: Number(document.getElementById('txtHomeGoals').value),
+          awayGoals: Number(document.getElementById('txtAwayGoals').value)
+        });
+        showToast('Result recorded!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openStatusModal(btn) {
+      document.getElementById('statusMatchId').value = btn.dataset.id;
+      document.getElementById('selMatchStatus').value = btn.dataset.status;
+      document.getElementById('txtStatusDateTime').value = btn.dataset.dt;
+      openModal('statusModal');
+    }
+
+    async function submitStatus(e) {
+      e.preventDefault();
+      const id = document.getElementById('statusMatchId').value;
+      try {
+        await apiRequest('/api/matches/' + id + '/status', 'PUT', {
+          status: document.getElementById('selMatchStatus').value,
+          dateTime: document.getElementById('txtStatusDateTime').value.trim()
+        });
+        showToast('Match updated!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    let currentStatsContext = null;
+
+    async function openStatsModal(btn) {
+      currentStatsContext = {
+        matchId: btn.dataset.id,
+        homeId: btn.dataset.homeId,
+        awayId: btn.dataset.awayId,
+        homeName: btn.dataset.home,
+        awayName: btn.dataset.away
+      };
+      document.getElementById('statsMatchId').value = currentStatsContext.matchId;
+      document.getElementById('statsModalTitle').textContent =
+        'Match Stats — ' + currentStatsContext.homeName + ' vs ' + currentStatsContext.awayName;
+      openModal('statsModal');
+      await refreshStatsModal();
+    }
+
+    async function refreshStatsModal() {
+      if (!currentStatsContext) return;
+      const listEl = document.getElementById('statsListContainer');
+      const selEl = document.getElementById('statsPlayerSelect');
+      listEl.innerHTML = '<p style="color:#64748b; font-size:0.88rem; margin:0;">Loading...</p>';
+
+      try {
+        const [stats, homePlayers, awayPlayers] = await Promise.all([
+          apiRequest('/api/statistics/match/' + currentStatsContext.matchId, 'GET'),
+          apiRequest('/api/teams/' + currentStatsContext.homeId + '/players', 'GET'),
+          apiRequest('/api/teams/' + currentStatsContext.awayId + '/players', 'GET')
+        ]);
+
+        // Render recorded stats list
+        listEl.innerHTML = '';
+        if (!stats || stats.length === 0) {
+          const p = document.createElement('p');
+          p.style.cssText = 'color:#64748b; font-size:0.88rem; margin:0;';
+          p.textContent = 'No goals or cards recorded for this match yet.';
+          listEl.appendChild(p);
+        } else {
+          const ul = document.createElement('ul');
+          ul.className = 'scorer-list';
+          stats.forEach(s => {
+            const li = document.createElement('li');
+            li.className = 'scorer-row';
+            const info = document.createElement('div');
+            info.style.cssText = 'display:flex; align-items:center; gap:8px; flex-wrap:wrap;';
+            const name = document.createElement('strong');
+            name.textContent = s.playerName || ('Player #' + s.playerId);
+            info.appendChild(name);
+
+            if (s.goals > 0) {
+              const g = document.createElement('span');
+              g.className = 'badge badge-emerald';
+              g.textContent = s.goals + (s.goals === 1 ? ' goal' : ' goals');
+              info.appendChild(g);
+            }
+            if (s.yellowCards > 0) {
+              const y = document.createElement('span');
+              y.className = 'badge badge-amber';
+              y.textContent = s.yellowCards + ' YC';
+              info.appendChild(y);
+            }
+            if (s.redCards > 0) {
+              const r = document.createElement('span');
+              r.className = 'badge badge-rose';
+              r.textContent = s.redCards + ' RC';
+              info.appendChild(r);
+            }
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'btn btn-sm btn-danger';
+            del.textContent = 'Remove';
+            del.onclick = async () => {
+              try {
+                await apiRequest('/api/statistics/' + s.id, 'DELETE');
+                showToast('Statistic removed!');
+                await refreshStatsModal();
+              } catch (err) {
+                showToast(err.message, 'error');
+              }
+            };
+
+            li.appendChild(info);
+            li.appendChild(del);
+            ul.appendChild(li);
+          });
+          listEl.appendChild(ul);
+        }
+
+        // Populate player dropdown excluding players who already have stats in this match
+        const recordedIds = new Set((stats || []).map(s => s.playerId));
+        selEl.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Select player...';
+        selEl.appendChild(placeholder);
+
+        const addGroup = (label, players) => {
+          const eligible = (players || []).filter(p => !recordedIds.has(p.id));
+          if (eligible.length === 0) return;
+          const grp = document.createElement('optgroup');
+          grp.label = label;
+          eligible.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = String(p.id);
+            opt.textContent = (p.jerseyNumber != null ? '#' + p.jerseyNumber + ' ' : '') + p.username;
+            grp.appendChild(opt);
+          });
+          selEl.appendChild(grp);
+        };
+        addGroup(currentStatsContext.homeName, homePlayers);
+        addGroup(currentStatsContext.awayName, awayPlayers);
+      } catch (err) {
+        listEl.innerHTML = '<p style="color:#dc2626; font-size:0.88rem; margin:0;">Failed to load statistics.</p>';
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function submitMatchStat(e) {
+      e.preventDefault();
+      const playerId = document.getElementById('statsPlayerSelect').value;
+      if (!playerId) return;
+      try {
+        await apiRequest('/api/statistics', 'POST', {
+          matchId: Number(document.getElementById('statsMatchId').value),
+          playerId: Number(playerId),
+          goals: Number(document.getElementById('statsGoals').value),
+          yellowCards: Number(document.getElementById('statsYellow').value),
+          redCards: Number(document.getElementById('statsRed').value)
+        });
+        showToast('Match statistic recorded!');
+        document.getElementById('statsGoals').value = 1;
+        document.getElementById('statsYellow').value = 0;
+        document.getElementById('statsRed').value = 0;
+        await refreshStatsModal();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

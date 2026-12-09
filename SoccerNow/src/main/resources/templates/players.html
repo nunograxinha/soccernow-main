@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoccerNow — Players</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar('players')}"></aside>
+
+    <main class="main-area">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Players Directory</h1>
+          <p class="page-subtitle">Registered futsal athletes, preferred court positions, and jersey numbers (unique per team).</p>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" onclick="refreshCurrentPage()">&#8635; Refresh</button>
+          <button th:if="${isAdmin}" type="button" class="btn btn-primary" onclick="openModal('createPlayerModal')">
+            + Register Player
+          </button>
+        </div>
+      </header>
+
+      <section class="filter-card">
+        <form method="get" th:action="@{/players}" class="filter-form">
+          <div class="filter-group">
+            <label>Player Name</label>
+            <input type="text" name="name" placeholder="Search by name..." th:value="${param.name}">
+          </div>
+          <fieldset class="position-filter">
+            <legend>Court Position</legend>
+            <div class="position-options">
+              <label><input type="checkbox" name="position" value="Goalkeeper" th:checked="${selectedPositions.contains('Goalkeeper')}"> Goalkeeper</label>
+              <label><input type="checkbox" name="position" value="Defender" th:checked="${selectedPositions.contains('Defender')}"> Defender</label>
+              <label><input type="checkbox" name="position" value="Midfielder" th:checked="${selectedPositions.contains('Midfielder')}"> Midfielder</label>
+              <label><input type="checkbox" name="position" value="Forward" th:checked="${selectedPositions.contains('Forward')}"> Forward</label>
+            </div>
+          </fieldset>
+          <label class="my-team-filter" th:if="${isPlayer and !#sets.isEmpty(myTeamIds)}">
+            <input type="checkbox" name="myTeam" value="true" th:checked="${myTeam}">
+            <span>My Team Only</span>
+          </label>
+          <div class="filter-controls">
+            <div class="sort-pair">
+              <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                  <option value="name" th:selected="${sort == 'name'}">Name</option>
+                  <option value="jersey" th:selected="${sort == 'jersey'}">Jersey #</option>
+                  <option value="position" th:selected="${sort == 'position'}">Position</option>
+                  <option value="team" th:selected="${sort == 'team'}">Team</option>
+                  <option value="email" th:selected="${sort == 'email'}">Email</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Order</label>
+                <select name="dir">
+                  <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
+                  <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-cobalt">Apply</button>
+              <a th:href="@{/players}" class="btn btn-secondary">Reset</a>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="table-card">
+        <table class="players-table">
+          <thead>
+            <tr>
+              <th>Jersey</th>
+              <th>Player</th>
+              <th>Email</th>
+              <th>Team</th>
+              <th>Position</th>
+              <th th:if="${isAdmin}">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="player : ${players}"
+                th:classappend="${isPlayer and playerTeamIds.containsKey(player.id) and myTeamIds.contains(playerTeamIds[player.id]) ? 'my-team-row' : ''}">
+              <td><span class="jersey-pill" th:text="${player.jerseyNumber}">10</span></td>
+              <td>
+                <strong th:text="${player.username}">Name</strong>
+                <span th:if="${currentPlayerId != null and currentPlayerId == player.id}"
+                      class="badge badge-emerald" style="margin-left: 6px; font-size: 0.72rem;">You</span>
+              </td>
+              <td th:text="${player.email}">email@soccernow.io</td>
+              <td>
+                <span class="badge"
+                      th:classappend="${playerTeams.containsKey(player.id) ? (isPlayer and myTeamIds.contains(playerTeamIds[player.id]) ? ' badge-emerald' : ' badge-slate') : ' badge-amber'}"
+                      th:text="${playerTeams.getOrDefault(player.id, 'Free Agent')}">Free Agent</span>
+              </td>
+              <td>
+                <span class="badge"
+                      th:classappend="${player.position == 'Goalkeeper' ? ' badge-amber' : (player.position == 'Forward' ? ' badge-emerald' : ' badge-cobalt')}"
+                      th:text="${player.position ?: 'Player'}">Position</span>
+              </td>
+              <td th:if="${isAdmin}">
+                <div class="action-group">
+                  <button type="button" class="btn btn-sm btn-cobalt"
+                          th:data-id="${player.id}"
+                          th:data-username="${player.username}"
+                          th:data-email="${player.email}"
+                          th:data-position="${player.position}"
+                          th:data-jersey="${player.jerseyNumber}"
+                          th:data-team-id="${playerTeamIds[player.id]}"
+                          onclick="openEditPlayerModal(this)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger"
+                          th:onclick="|confirmAndDelete('/api/players/${player.id}', 'player')|">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr class="empty-row" th:if="${#lists.isEmpty(players)}">
+              <td th:colspan="${isAdmin ? 6 : 5}" style="text-align:center; padding: 36px; color: #64748b;">No players found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- Register Player Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="createPlayerModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Player</h3>
+        <button type="button" class="modal-close" onclick="closeModal('createPlayerModal')">&times;</button>
+      </div>
+      <form onsubmit="submitPlayer(event)">
+        <div class="form-field">
+          <label>Full Name / Username</label>
+          <input type="text" id="pName" placeholder="Lucas Martins" required>
+        </div>
+        <div class="form-field">
+          <label>Email</label>
+          <input type="email" id="pEmail" placeholder="lucas@soccernow.io" required>
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input type="password" id="pPass" placeholder="Account password" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Position</label>
+            <select id="pPosition" required>
+              <option value="Goalkeeper">Goalkeeper</option>
+              <option value="Defender">Defender</option>
+              <option value="Midfielder">Midfielder</option>
+              <option value="Forward">Forward</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Jersey Number</label>
+            <input type="number" min="1" id="pJersey" placeholder="99" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Team (Optional)</label>
+          <select id="pTeam">
+            <option value="">Free Agent (No Team)</option>
+            <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"></option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('createPlayerModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register Player</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Player Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="editPlayerModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Player</h3>
+        <button type="button" class="modal-close" onclick="closeModal('editPlayerModal')">&times;</button>
+      </div>
+      <form onsubmit="submitEditPlayer(event)">
+        <input type="hidden" id="editPlayerId">
+        <div class="form-field">
+          <label>Full Name / Username</label>
+          <input type="text" id="editPName" required>
+        </div>
+        <div class="form-field">
+          <label>Email</label>
+          <input type="email" id="editPEmail" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Position</label>
+            <select id="editPPosition" required>
+              <option value="Goalkeeper">Goalkeeper</option>
+              <option value="Defender">Defender</option>
+              <option value="Midfielder">Midfielder</option>
+              <option value="Forward">Forward</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Jersey Number</label>
+            <input type="number" min="1" id="editPJersey" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Team</label>
+          <select id="editPTeam">
+            <option value="">Free Agent (No Team)</option>
+            <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"></option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editPlayerModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script th:if="${isAdmin}">
+    async function submitPlayer(e) {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/players', 'POST', {
+          username: document.getElementById('pName').value.trim(),
+          email: document.getElementById('pEmail').value.trim(),
+          password: document.getElementById('pPass').value,
+          position: document.getElementById('pPosition').value,
+          jerseyNumber: Number(document.getElementById('pJersey').value),
+          teamId: document.getElementById('pTeam').value ? Number(document.getElementById('pTeam').value) : null
+        });
+        showToast('Player registered!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openEditPlayerModal(btn) {
+      document.getElementById('editPlayerId').value = btn.dataset.id;
+      document.getElementById('editPName').value = btn.dataset.username || '';
+      document.getElementById('editPEmail').value = btn.dataset.email || '';
+      document.getElementById('editPPosition').value = btn.dataset.position || 'Forward';
+      document.getElementById('editPJersey').value = btn.dataset.jersey || 1;
+      document.getElementById('editPTeam').value = btn.dataset.teamId || '';
+      openModal('editPlayerModal');
+    }
+
+    async function submitEditPlayer(e) {
+      e.preventDefault();
+      const id = document.getElementById('editPlayerId').value;
+      const teamVal = document.getElementById('editPTeam').value;
+      try {
+        await apiRequest('/api/players/' + id, 'PUT', {
+          username: document.getElementById('editPName').value.trim(),
+          email: document.getElementById('editPEmail').value.trim(),
+          position: document.getElementById('editPPosition').value,
+          jerseyNumber: Number(document.getElementById('editPJersey').value),
+          updateTeam: true,
+          teamId: teamVal ? Number(teamVal) : null
+        });
+        showToast('Player updated!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

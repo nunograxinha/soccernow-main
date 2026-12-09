@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoccerNow — Championships</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar('championships')}"></aside>
+
+    <main class="main-area">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Championships</h1>
+          <p class="page-subtitle">Organize League and Knockout futsal competitions and monitor fixture progress.</p>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" onclick="refreshCurrentPage()">&#8635; Refresh</button>
+          <button th:if="${isAdmin}" type="button" class="btn btn-primary" onclick="openModal('createChampModal')">
+            + Create Championship
+          </button>
+        </div>
+      </header>
+
+      <section class="filter-card">
+        <form method="get" th:action="@{/championships}" class="filter-form">
+          <div class="filter-group">
+            <label>Championship Name</label>
+            <input type="text" name="name" placeholder="Search tournament..." th:value="${param.name}">
+          </div>
+          <div class="filter-group">
+            <label>Participating Team</label>
+            <select name="teamId">
+              <option value="">All Teams</option>
+              <option th:each="team : ${teams}"
+                      th:value="${team.id}"
+                      th:text="${team.name}"
+                      th:selected="${param.teamId != null and param.teamId[0] == team.id.toString()}"></option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Completed Matches</label>
+            <input type="number" min="0" name="completedMatches" th:value="${param.completedMatches}" class="short-input">
+          </div>
+          <div class="filter-group">
+            <label>Upcoming Matches</label>
+            <input type="number" min="0" name="upcomingMatches" th:value="${param.upcomingMatches}" class="short-input">
+          </div>
+          <div class="filter-controls">
+            <div class="sort-pair">
+              <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                  <option value="name" th:selected="${sort == 'name'}">Name</option>
+                  <option value="startDate" th:selected="${sort == 'startDate'}">Start Date</option>
+                  <option value="format" th:selected="${sort == 'format'}">Format</option>
+                  <option value="completed" th:selected="${sort == 'completed'}">Completed Matches</option>
+                  <option value="upcoming" th:selected="${sort == 'upcoming'}">Upcoming Matches</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Order</label>
+                <select name="dir">
+                  <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
+                  <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-cobalt">Apply</button>
+              <a th:href="@{/championships}" class="btn btn-secondary">Reset</a>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Tournament</th>
+              <th>Format</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Completed</th>
+              <th>Upcoming</th>
+              <th th:if="${isAdmin}">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="champ : ${championships}">
+              <td><strong th:text="${champ.name}">Name</strong></td>
+              <td>
+                <span class="badge"
+                      th:classappend="${champ.format == 'LEAGUE' ? ' badge-cobalt' : ' badge-amber'}"
+                      th:text="${champ.format}">LEAGUE</span>
+              </td>
+              <td th:text="${champ.startDate}">2026-09-01</td>
+              <td th:text="${champ.endDate ?: '—'}">2027-05-31</td>
+              <td><span class="badge badge-emerald" th:text="${champ.completedMatchesCount}">0</span></td>
+              <td><span class="badge badge-slate" th:text="${champ.upcomingMatchesCount}">0</span></td>
+              <td th:if="${isAdmin}">
+                <div class="action-group">
+                  <button type="button" class="btn btn-sm btn-cobalt"
+                          th:data-id="${champ.id}"
+                          th:data-name="${champ.name}"
+                          th:data-start="${champ.startDate}"
+                          th:data-end="${champ.endDate}"
+                          th:data-format="${champ.format}"
+                          onclick="openEditChampModal(this)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger"
+                          th:onclick="|confirmAndDelete('/api/championships/${champ.id}', 'championship')|">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(championships)}">
+              <td th:colspan="${isAdmin ? 7 : 6}" style="text-align:center; padding: 36px; color: #64748b;">No championships found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- League Standings Tables -->
+      <section th:each="champ : ${championships}"
+               th:if="${leagueStandings.containsKey(champ.id)}"
+               class="table-card"
+               style="margin-top: 24px;">
+        <div class="card-header" style="padding: 18px 20px 12px; margin-bottom: 0; border-bottom: 1px solid #e2e8f0;">
+          <div>
+            <h3 class="card-title" style="margin: 0;" th:text="${champ.name + ' — Standings'}">League Standings</h3>
+            <p style="margin: 4px 0 0; font-size: 0.84rem; color: #64748b;">Win = 3 pts &bull; Draw = 1 pt &bull; Loss = 0 pts (computed from finished fixtures)</p>
+          </div>
+          <span class="badge badge-emerald">LEAGUE TABLE</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 56px;">#</th>
+              <th>Club</th>
+              <th>P</th>
+              <th>W</th>
+              <th>D</th>
+              <th>L</th>
+              <th>GF</th>
+              <th>GA</th>
+              <th>GD</th>
+              <th>PTS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row, stat : ${leagueStandings[champ.id]}"
+                th:classappend="${isPlayer and myTeamIds.contains(row.teamId) ? 'my-team-row' : ''}">
+              <td><span class="rank-badge" th:text="${stat.count}">1</span></td>
+              <td>
+                <strong th:text="${row.teamName}">Club</strong>
+                <span th:if="${isPlayer and myTeamIds.contains(row.teamId)}"
+                      class="badge badge-emerald" style="margin-left: 6px; font-size: 0.72rem;">My Team</span>
+              </td>
+              <td th:text="${row.played}">0</td>
+              <td th:text="${row.won}">0</td>
+              <td th:text="${row.drawn}">0</td>
+              <td th:text="${row.lost}">0</td>
+              <td th:text="${row.goalsFor}">0</td>
+              <td th:text="${row.goalsAgainst}">0</td>
+              <td th:text="${row.goalDifference >= 0 ? '+' + row.goalDifference : row.goalDifference}">0</td>
+              <td><span class="badge badge-emerald" th:text="${row.points}">0</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create Championship Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="createChampModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Championship</h3>
+        <button type="button" class="modal-close" onclick="closeModal('createChampModal')">&times;</button>
+      </div>
+      <form onsubmit="submitChamp(event)">
+        <div class="form-field">
+          <label>Tournament Name</label>
+          <input type="text" id="cName" placeholder="Spring Futsal Cup 2027" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Start Date</label>
+            <input type="date" id="cStart" required>
+          </div>
+          <div class="form-field">
+            <label>End Date</label>
+            <input type="date" id="cEnd" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Format</label>
+          <select id="cFormat" required>
+            <option value="LEAGUE">LEAGUE (Points Table)</option>
+            <option value="KNOCKOUT">KNOCKOUT (Elimination)</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('createChampModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Championship Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="editChampModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Championship</h3>
+        <button type="button" class="modal-close" onclick="closeModal('editChampModal')">&times;</button>
+      </div>
+      <form onsubmit="submitEditChamp(event)">
+        <input type="hidden" id="editChampId">
+        <div class="form-field">
+          <label>Tournament Name</label>
+          <input type="text" id="editCName" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Start Date</label>
+            <input type="date" id="editCStart" required>
+          </div>
+          <div class="form-field">
+            <label>End Date</label>
+            <input type="date" id="editCEnd" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Format</label>
+          <select id="editCFormat" required>
+            <option value="LEAGUE">LEAGUE (Points Table)</option>
+            <option value="KNOCKOUT">KNOCKOUT (Elimination)</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editChampModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script th:if="${isAdmin}">
+    async function submitChamp(e) {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/championships', 'POST', {
+          name: document.getElementById('cName').value.trim(),
+          startDate: document.getElementById('cStart').value,
+          endDate: document.getElementById('cEnd').value,
+          format: document.getElementById('cFormat').value
+        });
+        showToast('Championship created!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openEditChampModal(btn) {
+      document.getElementById('editChampId').value = btn.dataset.id;
+      document.getElementById('editCName').value = btn.dataset.name || '';
+      document.getElementById('editCStart').value = btn.dataset.start || '';
+      document.getElementById('editCEnd').value = btn.dataset.end || '';
+      document.getElementById('editCFormat').value = btn.dataset.format || 'LEAGUE';
+      openModal('editChampModal');
+    }
+
+    async function submitEditChamp(e) {
+      e.preventDefault();
+      const id = document.getElementById('editChampId').value;
+      try {
+        await apiRequest('/api/championships/' + id, 'PUT', {
+          name: document.getElementById('editCName').value.trim(),
+          startDate: document.getElementById('editCStart').value,
+          endDate: document.getElementById('editCEnd').value,
+          format: document.getElementById('editCFormat').value
+        });
+        showToast('Championship updated!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

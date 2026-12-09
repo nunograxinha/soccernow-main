@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoccerNow — Teams &amp; Squads</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar('teams')}"></aside>
+
+    <main class="main-area">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Teams &amp; Squads</h1>
+          <p class="page-subtitle">Manage futsal clubs, squad rosters, achievements, and match history.</p>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" onclick="refreshCurrentPage()">&#8635; Refresh</button>
+          <button th:if="${isAdmin}" type="button" class="btn btn-primary" onclick="openModal('createTeamModal')">
+            + Register Team
+          </button>
+        </div>
+      </header>
+
+      <section class="filter-card">
+        <form method="get" th:action="@{/teams}" class="filter-form">
+          <div class="filter-group">
+            <label>Team Name</label>
+            <input type="text" name="name" placeholder="Starts with..." th:value="${param.name}">
+          </div>
+          <div class="filter-group">
+            <label>Squad Size</label>
+            <input type="number" min="0" name="playerCount" placeholder="Exact #" th:value="${param.playerCount}" class="short-input">
+          </div>
+          <div class="filter-group">
+            <label>Achievements</label>
+            <input type="text" name="achievements" placeholder="e.g. Cup..." th:value="${param.achievements}">
+          </div>
+          <div class="filter-group">
+            <label>Missing Position</label>
+            <input type="text" name="missingPosition" placeholder="e.g. Goalkeeper" th:value="${param.missingPosition}">
+          </div>
+          <div class="filter-controls">
+            <div class="sort-pair">
+              <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                  <option value="name" th:selected="${sort == 'name'}">Name</option>
+                  <option value="city" th:selected="${sort == 'city'}">City</option>
+                  <option value="players" th:selected="${sort == 'players'}">Squad Size</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Order</label>
+                <select name="dir">
+                  <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
+                  <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-cobalt">Apply</button>
+              <a th:href="@{/teams}" class="btn btn-secondary">Reset</a>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Club</th>
+              <th>City</th>
+              <th>Achievements</th>
+              <th>Squad</th>
+              <th>Roster</th>
+              <th th:if="${isAdmin}">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="team : ${teams}"
+                th:classappend="${isPlayer and myTeamIds.contains(team.id) ? 'my-team-row' : ''}">
+              <td>
+                <strong th:text="${team.name}">Team Name</strong>
+                <span th:if="${isPlayer and myTeamIds.contains(team.id)}"
+                      class="badge badge-emerald" style="margin-left: 6px; font-size: 0.72rem;">My Team</span>
+              </td>
+              <td><span class="badge badge-slate" th:text="${team.city ?: 'N/A'}">City</span></td>
+              <td th:text="${team.achievements ?: '—'}">—</td>
+              <td>
+                <span class="badge badge-cobalt"
+                      th:text="${(team.players != null ? #lists.size(team.players) : 0) + ' players'}">0 players</span>
+              </td>
+              <td style="max-width: 340px;">
+                <span th:if="${team.players != null and !#lists.isEmpty(team.players)}">
+                  <span th:each="p, stat : ${team.players}">
+                    <span th:text="${p.username}">Player</span>
+                    <small style="color:#64748b;" th:text="${'(' + p.position + ')'}"></small><span th:if="${!stat.last}">, </span>
+                  </span>
+                </span>
+                <span th:if="${team.players == null or #lists.isEmpty(team.players)}" style="color:#94a3b8;">No players assigned</span>
+              </td>
+              <td th:if="${isAdmin}">
+                <div class="action-group">
+                  <button type="button" class="btn btn-sm btn-cobalt"
+                          th:data-id="${team.id}"
+                          th:data-name="${team.name}"
+                          th:data-city="${team.city}"
+                          th:data-achievements="${team.achievements}"
+                          th:data-history="${team.matchHistory}"
+                          onclick="openEditTeamModal(this)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger"
+                          th:onclick="|confirmAndDelete('/api/teams/${team.id}', 'team')|">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(teams)}">
+              <td th:colspan="${isAdmin ? 6 : 5}" style="text-align:center; padding: 36px; color: #64748b;">No teams found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create Team Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="createTeamModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Team</h3>
+        <button type="button" class="modal-close" onclick="closeModal('createTeamModal')">&times;</button>
+      </div>
+      <form onsubmit="submitTeam(event)">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Team Name</label>
+            <input type="text" id="tName" placeholder="Braga Warriors" required>
+          </div>
+          <div class="form-field">
+            <label>City</label>
+            <input type="text" id="tCity" placeholder="Braga" required>
+          </div>
+          <div class="form-field full">
+            <label>Achievements</label>
+            <input type="text" id="tAchievements" placeholder="e.g. 2025 Supercup Winners">
+          </div>
+          <div class="form-field full">
+            <label>Assign Squad Players (Free Agents)</label>
+            <div class="squad-picker-row">
+              <select id="createSquadSelect">
+                <option value="">Select free agent...</option>
+                <option th:each="p : ${freeAgentPlayers}"
+                        th:value="${p.id}"
+                        th:data-name="${p.username}"
+                        th:data-position="${p.position}"
+                        th:data-jersey="${p.jerseyNumber}"
+                        th:text="${p.username + ' — ' + (p.position ?: 'Player') + (p.jerseyNumber != null ? ' (#' + p.jerseyNumber + ')' : '')}"></option>
+              </select>
+              <button type="button" id="createSquadAddBtn" class="btn btn-sm btn-cobalt" onclick="addSelectedPlayer('create')">+ Add</button>
+            </div>
+            <div id="createSquadChips" class="squad-chips">
+              <span class="squad-chips-empty">No players selected yet.</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('createTeamModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Team Modal -->
+  <div th:if="${isAdmin}" class="modal-overlay" id="editTeamModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Team</h3>
+        <button type="button" class="modal-close" onclick="closeModal('editTeamModal')">&times;</button>
+      </div>
+      <form onsubmit="submitEditTeam(event)">
+        <input type="hidden" id="editTeamId">
+        <input type="hidden" id="editTeamHistory">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Team Name</label>
+            <input type="text" id="editTName" required>
+          </div>
+          <div class="form-field">
+            <label>City</label>
+            <input type="text" id="editTCity" required>
+          </div>
+          <div class="form-field full">
+            <label>Achievements</label>
+            <input type="text" id="editTAchievements" placeholder="e.g. 2025 Supercup Winners">
+          </div>
+          <div class="form-field full">
+            <label>Squad Roster (Current Players &amp; Free Agents)</label>
+            <div class="squad-picker-row">
+              <select id="editSquadSelect">
+                <option value="">Select player to add...</option>
+              </select>
+              <button type="button" id="editSquadAddBtn" class="btn btn-sm btn-cobalt" onclick="addSelectedPlayer('edit')">+ Add</button>
+            </div>
+            <div id="editSquadChips" class="squad-chips">
+              <span class="squad-chips-empty">Loading squad...</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editTeamModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script th:if="${isAdmin}">
+    const squadState = {
+      create: { pool: [], selected: new Set() },
+      edit: { pool: [], selected: new Set() }
+    };
+
+    // Initialize create modal free-agent pool from rendered options
+    (function initCreatePool() {
+      const sel = document.getElementById('createSquadSelect');
+      if (!sel) return;
+      Array.from(sel.options).forEach(opt => {
+        if (!opt.value) return;
+        squadState.create.pool.push({
+          id: Number(opt.value),
+          username: opt.dataset.name || opt.textContent,
+          position: opt.dataset.position || 'Player',
+          jerseyNumber: opt.dataset.jersey ? Number(opt.dataset.jersey) : null
+        });
+      });
+      renderSquadPicker('create');
+    })();
+
+    function formatPlayerLabel(p) {
+      const pos = p.position || 'Player';
+      const jersey = p.jerseyNumber != null ? ' (#' + p.jerseyNumber + ')' : '';
+      return p.username + ' — ' + pos + jersey;
+    }
+
+    function renderSquadPicker(mode) {
+      const state = squadState[mode];
+      const sel = document.getElementById(mode + 'SquadSelect');
+      const addBtn = document.getElementById(mode + 'SquadAddBtn');
+      const chipsBox = document.getElementById(mode + 'SquadChips');
+      if (!sel || !chipsBox) return;
+
+      const available = state.pool.filter(p => !state.selected.has(p.id));
+      sel.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = available.length > 0 ? 'Select free agent...' : 'No free agents available';
+      sel.appendChild(placeholder);
+
+      available.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = formatPlayerLabel(p);
+        sel.appendChild(opt);
+      });
+
+      sel.disabled = available.length === 0;
+      if (addBtn) addBtn.disabled = available.length === 0;
+
+      const chosen = state.pool.filter(p => state.selected.has(p.id));
+      chipsBox.innerHTML = '';
+      if (chosen.length === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'squad-chips-empty';
+        empty.textContent = 'No players selected yet.';
+        chipsBox.appendChild(empty);
+        return;
+      }
+
+      chosen.forEach(p => {
+        const chip = document.createElement('span');
+        chip.className = 'squad-chip';
+        const text = document.createElement('span');
+        text.textContent = (p.jerseyNumber != null ? '#' + p.jerseyNumber + ' ' : '') + p.username;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', 'Remove ' + p.username);
+        rm.textContent = '×';
+        rm.onclick = () => {
+          state.selected.delete(p.id);
+          renderSquadPicker(mode);
+        };
+        chip.appendChild(text);
+        chip.appendChild(rm);
+        chipsBox.appendChild(chip);
+      });
+    }
+
+    function addSelectedPlayer(mode) {
+      const sel = document.getElementById(mode + 'SquadSelect');
+      if (!sel || !sel.value) return;
+      squadState[mode].selected.add(Number(sel.value));
+      renderSquadPicker(mode);
+    }
+
+    async function submitTeam(e) {
+      e.preventDefault();
+      try {
+        const created = await apiRequest('/api/teams', 'POST', {
+          name: document.getElementById('tName').value.trim(),
+          city: document.getElementById('tCity').value.trim(),
+          achievements: document.getElementById('tAchievements').value.trim(),
+          matchHistory: ''
+        });
+        const playerIds = Array.from(squadState.create.selected);
+        if (playerIds.length > 0 && created && created.id) {
+          await apiRequest('/api/teams/' + created.id + '/players', 'PUT', { playerIds: playerIds });
+        }
+        showToast('Team created successfully!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function openEditTeamModal(btn) {
+      const teamId = btn.dataset.id;
+      document.getElementById('editTeamId').value = teamId;
+      document.getElementById('editTName').value = btn.dataset.name || '';
+      document.getElementById('editTCity').value = btn.dataset.city || '';
+      document.getElementById('editTAchievements').value = btn.dataset.achievements || '';
+      document.getElementById('editTeamHistory').value = btn.dataset.history || '';
+
+      squadState.edit.pool = [];
+      squadState.edit.selected = new Set();
+      document.getElementById('editSquadChips').innerHTML = '<span class="squad-chips-empty">Loading squad...</span>';
+      openModal('editTeamModal');
+
+      try {
+        const [currentPlayers, freeAgents] = await Promise.all([
+          apiRequest('/api/teams/' + teamId + '/players', 'GET'),
+          apiRequest('/api/players/free-agents', 'GET')
+        ]);
+        const currentIds = new Set((currentPlayers || []).map(p => p.id));
+        const combined = [...(currentPlayers || [])];
+        for (const fa of (freeAgents || [])) {
+          if (!currentIds.has(fa.id)) combined.push(fa);
+        }
+
+        squadState.edit.pool = combined;
+        squadState.edit.selected = currentIds;
+        renderSquadPicker('edit');
+      } catch (err) {
+        document.getElementById('editSquadChips').innerHTML = '<span class="squad-chips-empty">Failed to load squad.</span>';
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function submitEditTeam(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTeamId').value;
+      const playerIds = Array.from(squadState.edit.selected);
+      try {
+        await apiRequest('/api/teams/' + id, 'PUT', {
+          name: document.getElementById('editTName').value.trim(),
+          city: document.getElementById('editTCity').value.trim(),
+          achievements: document.getElementById('editTAchievements').value.trim(),
+          matchHistory: document.getElementById('editTeamHistory').value
+        });
+        await apiRequest('/api/teams/' + id + '/players', 'PUT', { playerIds: playerIds });
+        showToast('Team updated successfully!');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 32px 20px;
+  display: grid;
+  place-items: center;
+  background: #eef2f1;
+  color: #17212b;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  width: 100%;
+  max-width: 900px;
+  min-height: 480px;
+  overflow: hidden;
+  border: 1px solid #dfe6e3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(27, 47, 42, 0.08);
+}
+
+.intro-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px;
+  background: #173c36;
+  color: #f7faf8;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.brand-badge {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9px;
+  color: #fff;
+}
+
+.brand-badge svg {
+  width: 21px;
+  height: 21px;
+}
+
+.intro-copy {
+  max-width: 330px;
+  margin: auto 0;
+  padding: 48px 0;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: #a9d8c6;
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.intro-copy h1 {
+  margin: 0 0 14px;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.intro-description {
+  max-width: 300px;
+  margin: 0;
+  color: #d3e2dc;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.intro-categories {
+  margin: 0;
+  color: #c0d5cc;
+  font-size: 0.83rem;
+}
+
+.intro-categories span {
+  padding: 0 5px;
+  color: #7fb59d;
+}
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 42px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 370px;
+}
+
+.login-card h2 {
+  margin: 0 0 6px;
+  color: #17212b;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.login-subtitle {
+  margin: 0 0 26px;
+  color: #65717c;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.field-group {
+  margin-bottom: 18px;
+}
+
+.field-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #303b45;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+
+.field-group input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #cbd3da;
+  border-radius: 6px;
+  background: #fff;
+  color: #17212b;
+  font: inherit;
+  font-size: 0.93rem;
+}
+
+.field-group input:focus {
+  outline: 2px solid #176b55;
+  outline-offset: 1px;
+  border-color: #176b55;
+}
+
+.btn-signin {
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #176b55;
+  color: #fff;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-signin:hover {
+  background: #125743;
+}
+
+.alert-banner {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.alert-error {
+  background: #fdf0ef;
+  color: #b42318;
+}
+
+.alert-success {
+  background: #edf7f1;
+  color: #176b55;
+}
+
+.demo-box {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e7ebee;
+}
+
+.demo-label {
+  margin: 0 0 10px;
+  color: #65717c;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.demo-chips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-chip {
+  padding: 6px 11px;
+  border: 1px solid #d5dce1;
+  border-radius: 5px;
+  background: #fff;
+  color: #34414b;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.demo-chip:hover {
+  border-color: #176b55;
+  color: #125743;
+}
+
+@media (max-width: 700px) {
+  body {
+    padding: 24px 16px;
+  }
+
+  .auth-shell {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    min-height: 0;
+  }
+
+  .intro-panel {
+    padding: 22px 24px;
+  }
+
+  .brand-badge {
+    width: 32px;
+    height: 32px;
+  }
+
+  .intro-copy {
+    margin: 28px 0 24px;
+    padding: 0;
+  }
+
+  .intro-copy h1 {
+    margin-bottom: 8px;
+    font-size: 1.55rem;
+  }
+
+  .intro-description {
+    font-size: 0.9rem;
+  }
+
+  .intro-categories {
+    font-size: 0.78rem;
+  }
+
+  .login-panel {
+    padding: 28px 24px;
+  }
+}

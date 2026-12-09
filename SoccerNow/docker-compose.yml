@@ -1,0 +1,53 @@
+services:
+  pgserver:
+    image: postgres:17-alpine
+    container_name: soccernow-db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - dbnet
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=soccernowdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d soccernowdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  springbootapp:
+    build:
+      context: .
+    container_name: soccernow-app
+    restart: unless-stopped
+    depends_on:
+      pgserver:
+        condition: service_healthy
+    networks:
+      - dbnet
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://pgserver:5432/soccernowdb
+      - SPRING_DATASOURCE_USERNAME=user
+      - SPRING_DATASOURCE_PASSWORD=password
+    develop:
+      watch:
+        - action: rebuild
+          path: src
+        - action: rebuild
+          path: pom.xml
+        - action: rebuild
+          path: Dockerfile
+
+volumes:
+  postgres-data:
+
+networks:
+  dbnet:
+    driver: bridge
