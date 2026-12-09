@@ -41,8 +41,6 @@ public class MatchDTO {
   private Integer homeGoals;
   private Integer awayGoals;
 
-  public MatchDTO() {}
-
   public Long getId() {
     return id;
   }

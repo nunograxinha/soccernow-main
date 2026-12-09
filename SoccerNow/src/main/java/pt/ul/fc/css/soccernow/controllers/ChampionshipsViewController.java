@@ -22,6 +22,8 @@ import pt.ul.fc.css.soccernow.services.TeamService;
 @Controller
 public class ChampionshipsViewController {
 
+  private static final String STATUS_FINISHED = "FINISHED";
+
   private final ChampionshipService championshipService;
   private final TeamService teamService;
   private final MatchService matchService;
@@ -43,62 +45,77 @@ public class ChampionshipsViewController {
       @RequestParam(defaultValue = "asc") String dir,
       Model model) {
 
-    List<Championship> championships = championshipService.getAllChampionships();
     List<MatchDTO> matches = matchService.getAllMatches();
+    List<Championship> filtered =
+        filterChampionships(championshipService.getAllChampionships(), matches, name, teamId);
 
+    List<ChampionshipDTO> list =
+        filtered.stream()
+            .map(c -> toFilteredDto(c, matches, completedMatches, upcomingMatches))
+            .filter(Objects::nonNull)
+            .toList();
+    list = sortChampionships(list, sort, dir);
+
+    List<TeamDTO> teams = teamService.getAllTeams();
+    model.addAttribute("championships", list);
+    model.addAttribute("teams", teams);
+    model.addAttribute("leagueStandings", buildLeagueStandings(list, matches, teams));
+    model.addAttribute("sort", sort);
+    model.addAttribute("dir", dir);
+    return "championships";
+  }
+
+  private List<Championship> filterChampionships(
+      List<Championship> championships, List<MatchDTO> matches, String name, Long teamId) {
+    List<Championship> result = championships;
     if (name != null && !name.isBlank()) {
-      championships =
-          championships.stream()
-              .filter(c -> c.getName() != null && c.getName().toLowerCase().contains(name.toLowerCase()))
+      String query = name.toLowerCase();
+      result =
+          result.stream()
+              .filter(c -> c.getName() != null && c.getName().toLowerCase().contains(query))
               .toList();
     }
     if (teamId != null) {
-      championships =
-          championships.stream()
-              .filter(
-                  c ->
-                      matches.stream()
-                          .anyMatch(
-                              m ->
-                                  m.getChampionshipId() != null
-                                      && m.getChampionshipId().equals(c.getId())
-                                      && (teamId.equals(m.getHomeTeamId())
-                                          || teamId.equals(m.getAwayTeamId()))))
-              .toList();
+      result = result.stream().filter(c -> hasTeamInChampionship(c.getId(), teamId, matches)).toList();
+    }
+    return result;
+  }
+
+  private boolean hasTeamInChampionship(Long championshipId, Long teamId, List<MatchDTO> matches) {
+    return matches.stream()
+        .anyMatch(
+            m ->
+                championshipId.equals(m.getChampionshipId())
+                    && (teamId.equals(m.getHomeTeamId()) || teamId.equals(m.getAwayTeamId())));
+  }
+
+  private ChampionshipDTO toFilteredDto(
+      Championship c, List<MatchDTO> matches, Integer completedMatches, Integer upcomingMatches) {
+    List<MatchDTO> champMatches =
+        matches.stream().filter(m -> c.getId().equals(m.getChampionshipId())).toList();
+
+    long completed = champMatches.stream().filter(m -> STATUS_FINISHED.equals(m.getStatus())).count();
+    long upcoming = champMatches.stream().filter(m -> !STATUS_FINISHED.equals(m.getStatus())).count();
+
+    if (completedMatches != null && completed != completedMatches) {
+      return null;
+    }
+    if (upcomingMatches != null && upcoming != upcomingMatches) {
+      return null;
     }
 
-    List<ChampionshipDTO> list =
-        championships.stream()
-            .map(
-                c -> {
-                  List<MatchDTO> champMatches =
-                      matches.stream()
-                          .filter(
-                              m ->
-                                  m.getChampionshipId() != null
-                                      && m.getChampionshipId().equals(c.getId()))
-                          .toList();
+    return new ChampionshipDTO(
+        c.getId(),
+        c.getName(),
+        c.getStartDate(),
+        c.getEndDate(),
+        c.getFormat(),
+        (int) completed,
+        (int) upcoming);
+  }
 
-                  long completed =
-                      champMatches.stream().filter(m -> "FINISHED".equals(m.getStatus())).count();
-                  long upcoming =
-                      champMatches.stream().filter(m -> !"FINISHED".equals(m.getStatus())).count();
-
-                  if (completedMatches != null && completed != completedMatches) return null;
-                  if (upcomingMatches != null && upcoming != upcomingMatches) return null;
-
-                  return new ChampionshipDTO(
-                      c.getId(),
-                      c.getName(),
-                      c.getStartDate(),
-                      c.getEndDate(),
-                      c.getFormat(),
-                      (int) completed,
-                      (int) upcoming);
-                })
-            .filter(Objects::nonNull)
-            .toList();
-
+  private List<ChampionshipDTO> sortChampionships(
+      List<ChampionshipDTO> list, String sort, String dir) {
     Comparator<ChampionshipDTO> comparator =
         switch (sort) {
           case "startDate" -> Comparator.comparing(
@@ -106,23 +123,26 @@ public class ChampionshipsViewController {
           case "format" -> Comparator.comparing(
               c -> c.getFormat() == null ? "" : c.getFormat(), String.CASE_INSENSITIVE_ORDER);
           case "completed" -> Comparator.comparing(
-              ChampionshipDTO::getCompletedMatchesCount, Comparator.nullsLast(Comparator.naturalOrder()));
+              ChampionshipDTO::getCompletedMatchesCount,
+              Comparator.nullsLast(Comparator.naturalOrder()));
           case "upcoming" -> Comparator.comparing(
-              ChampionshipDTO::getUpcomingMatchesCount, Comparator.nullsLast(Comparator.naturalOrder()));
+              ChampionshipDTO::getUpcomingMatchesCount,
+              Comparator.nullsLast(Comparator.naturalOrder()));
           default -> Comparator.comparing(
               c -> c.getName() == null ? "" : c.getName(), String.CASE_INSENSITIVE_ORDER);
         };
     if ("desc".equalsIgnoreCase(dir)) {
       comparator = comparator.reversed();
     }
-    list = list.stream().sorted(comparator).toList();
+    return list.stream().sorted(comparator).toList();
+  }
 
-    List<TeamDTO> teams = teamService.getAllTeams();
+  private Map<Long, List<StandingRow>> buildLeagueStandings(
+      List<ChampionshipDTO> championships, List<MatchDTO> matches, List<TeamDTO> teams) {
     Map<Long, String> teamNames =
         teams.stream().collect(Collectors.toMap(TeamDTO::getId, TeamDTO::getName));
-
     Map<Long, List<StandingRow>> leagueStandings = new LinkedHashMap<>();
-    for (ChampionshipDTO champ : list) {
+    for (ChampionshipDTO champ : championships) {
       if ("LEAGUE".equalsIgnoreCase(champ.getFormat())) {
         List<StandingRow> table = computeStandings(champ.getId(), matches, teamNames);
         if (!table.isEmpty()) {
@@ -130,13 +150,7 @@ public class ChampionshipsViewController {
         }
       }
     }
-
-    model.addAttribute("championships", list);
-    model.addAttribute("teams", teams);
-    model.addAttribute("leagueStandings", leagueStandings);
-    model.addAttribute("sort", sort);
-    model.addAttribute("dir", dir);
-    return "championships";
+    return leagueStandings;
   }
 
   private List<StandingRow> computeStandings(
@@ -156,7 +170,7 @@ public class ChampionshipsViewController {
               m.getAwayTeamId(),
               id -> new StandingAccumulator(id, teamNames.getOrDefault(id, "Team #" + id)));
 
-      if ("FINISHED".equals(m.getStatus())
+      if (STATUS_FINISHED.equals(m.getStatus())
           && m.getHomeGoals() != null
           && m.getAwayGoals() != null) {
         home.recordMatch(m.getHomeGoals(), m.getAwayGoals());

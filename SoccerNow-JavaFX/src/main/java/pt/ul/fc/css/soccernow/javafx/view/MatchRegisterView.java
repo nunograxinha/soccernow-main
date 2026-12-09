@@ -1,6 +1,5 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
@@ -14,7 +13,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -46,6 +44,19 @@ public class MatchRegisterView {
   private final ObservableList<Referee> referees = FXCollections.observableArrayList();
   private final ObservableList<Championship> championships = FXCollections.observableArrayList();
 
+  private TextField txtDateTime;
+  private TextField txtLocation;
+  private ComboBox<Team> comboHome;
+  private ComboBox<Team> comboAway;
+  private CheckComboBox<Player> checkComboHome;
+  private CheckComboBox<Player> checkComboAway;
+  private ComboBox<Player> comboHomeGk;
+  private ComboBox<Player> comboAwayGk;
+  private ComboBox<Referee> comboMainRef;
+  private CheckComboBox<Referee> checkComboAssistants;
+  private CheckBox chkFriendly;
+  private ComboBox<Championship> comboChampionship;
+
   public void show(Stage stage) {
     stage.setTitle("SoccerNow — Schedule Match");
 
@@ -57,50 +68,50 @@ public class MatchRegisterView {
     VBox banner = new VBox(3, bannerTitle, bannerSub);
     banner.getStyleClass().add("page-banner");
 
-    TextField txtDateTime = new TextField();
+    txtDateTime = new TextField();
     txtDateTime.setPromptText("2026-12-20 19:30");
     txtDateTime.setMaxWidth(Double.MAX_VALUE);
 
-    TextField txtLocation = new TextField();
+    txtLocation = new TextField();
     txtLocation.setPromptText("Lisbon Arena");
     txtLocation.setMaxWidth(Double.MAX_VALUE);
 
-    ComboBox<Team> comboHome = new ComboBox<>(teams);
+    comboHome = new ComboBox<>(teams);
     comboHome.setPromptText("Select Home Team");
     comboHome.setMaxWidth(Double.MAX_VALUE);
 
-    ComboBox<Team> comboAway = new ComboBox<>(teams);
+    comboAway = new ComboBox<>(teams);
     comboAway.setPromptText("Select Away Team");
     comboAway.setMaxWidth(Double.MAX_VALUE);
 
-    CheckComboBox<Player> checkComboHome = new CheckComboBox<>(homePlayers);
+    checkComboHome = new CheckComboBox<>(homePlayers);
     checkComboHome.setTitle("Select 5 starters...");
     checkComboHome.setMaxWidth(Double.MAX_VALUE);
 
-    CheckComboBox<Player> checkComboAway = new CheckComboBox<>(awayPlayers);
+    checkComboAway = new CheckComboBox<>(awayPlayers);
     checkComboAway.setTitle("Select 5 starters...");
     checkComboAway.setMaxWidth(Double.MAX_VALUE);
 
-    ComboBox<Player> comboHomeGk = new ComboBox<>();
+    comboHomeGk = new ComboBox<>();
     comboHomeGk.setPromptText("Select Home Goalkeeper");
     comboHomeGk.setMaxWidth(Double.MAX_VALUE);
 
-    ComboBox<Player> comboAwayGk = new ComboBox<>();
+    comboAwayGk = new ComboBox<>();
     comboAwayGk.setPromptText("Select Away Goalkeeper");
     comboAwayGk.setMaxWidth(Double.MAX_VALUE);
 
-    ComboBox<Referee> comboMainRef = new ComboBox<>(referees);
+    comboMainRef = new ComboBox<>(referees);
     comboMainRef.setPromptText("Select Main Referee");
     comboMainRef.setMaxWidth(Double.MAX_VALUE);
 
-    CheckComboBox<Referee> checkComboAssistants = new CheckComboBox<>(referees);
+    checkComboAssistants = new CheckComboBox<>(referees);
     checkComboAssistants.setTitle("Optional assistants...");
     checkComboAssistants.setMaxWidth(Double.MAX_VALUE);
 
-    CheckBox chkFriendly = new CheckBox("Friendly Match");
+    chkFriendly = new CheckBox("Friendly Match");
     chkFriendly.setSelected(true);
 
-    ComboBox<Championship> comboChampionship = new ComboBox<>(championships);
+    comboChampionship = new ComboBox<>(championships);
     comboChampionship.setPromptText("Select Championship");
     comboChampionship.setMaxWidth(Double.MAX_VALUE);
     comboChampionship.setDisable(chkFriendly.isSelected());
@@ -197,103 +208,112 @@ public class MatchRegisterView {
     root.setBottom(footer);
 
     btnCancel.setOnAction(e -> Main.showMenu(stage));
-
-    btnCreate.setOnAction(
-        e -> {
-          String dateTime = txtDateTime.getText().trim();
-          String location = txtLocation.getText().trim();
-          Team homeTeam = comboHome.getValue();
-          Team awayTeam = comboAway.getValue();
-          ObservableList<Player> selHome = checkComboHome.getCheckModel().getCheckedItems();
-          ObservableList<Player> selAway = checkComboAway.getCheckModel().getCheckedItems();
-          Player homeGk = comboHomeGk.getValue();
-          Player awayGk = comboAwayGk.getValue();
-          Referee mainRef = comboMainRef.getValue();
-          ObservableList<Referee> assistants =
-              checkComboAssistants.getCheckModel().getCheckedItems();
-
-          try {
-            LocalDateTime.parse(dateTime, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-          } catch (DateTimeParseException ex) {
-            lblStatus.setText("Invalid date/time. Expected format: yyyy-MM-dd HH:mm");
-            return;
-          }
-          if (location.isEmpty()
-              || homeTeam == null
-              || awayTeam == null
-              || selHome.size() != 5
-              || selAway.size() != 5
-              || homeGk == null
-              || awayGk == null
-              || mainRef == null) {
-            lblStatus.setText(
-                "Fill in all required fields and select 5 starters + goalkeeper per team and a main referee.");
-            return;
-          }
-          if (!selHome.contains(homeGk) || !selAway.contains(awayGk)) {
-            lblStatus.setText("Goalkeepers must be among the 5 selected starters.");
-            return;
-          }
-          if (!chkFriendly.isSelected() && comboChampionship.getValue() == null) {
-            lblStatus.setText("Select a championship for competitive matches.");
-            return;
-          }
-          boolean mainCertified = mainRef.isCertified();
-          boolean anyAssistantCertified = assistants.stream().anyMatch(Referee::isCertified);
-          if (!mainCertified && !anyAssistantCertified) {
-            lblStatus.setText("At least one officiating referee must be certified.");
-            return;
-          }
-
-          List<Long> assistantIds =
-              assistants.stream()
-                  .filter(r -> r.getId() != mainRef.getId())
-                  .map(Referee::getId)
-                  .toList();
-
-          JSONObject json =
-              new JSONObject()
-                  .put("dateTime", dateTime)
-                  .put("location", location)
-                  .put("homeTeamId", homeTeam.getId())
-                  .put("awayTeamId", awayTeam.getId())
-                  .put("homePlayerIds", selHome.stream().map(Player::getId).toArray())
-                  .put("homeGoalkeeperId", homeGk.getId())
-                  .put("awayPlayerIds", selAway.stream().map(Player::getId).toArray())
-                  .put("awayGoalkeeperId", awayGk.getId())
-                  .put("mainRefereeId", mainRef.getId())
-                  .put("assistantRefereeIds", assistantIds)
-                  .put("friendly", chkFriendly.isSelected());
-
-          if (!chkFriendly.isSelected() && comboChampionship.getValue() != null) {
-            json.put("championshipId", comboChampionship.getValue().getId());
-          }
-
-          HttpRequest request =
-              ApiConfig.requestBuilder("/matches")
-                  .header("Content-Type", "application/json")
-                  .POST(HttpRequest.BodyPublishers.ofString(json.toString()))
-                  .build();
-
-          ApiConfig.HTTP_CLIENT
-              .sendAsync(request, HttpResponse.BodyHandlers.ofString())
-              .thenApply(HttpResponse::statusCode)
-              .thenAccept(
-                  status ->
-                      Platform.runLater(
-                          () -> {
-                            if (status == 201 || status == 200) {
-                              Main.showMenu(stage);
-                            } else {
-                              lblStatus.setText("Failed to schedule match: HTTP " + status);
-                            }
-                          }));
-        });
+    btnCreate.setOnAction(e -> handleCreateMatch(stage, lblStatus));
 
     Main.setContent(stage, root);
     fetchTeams();
     fetchReferees();
     fetchChampionships();
+  }
+
+  private void handleCreateMatch(Stage stage, Label lblStatus) {
+    String validationError = validateMatchForm();
+    if (validationError != null) {
+      lblStatus.setText(validationError);
+      return;
+    }
+    submitMatch(stage, buildMatchPayload(), lblStatus);
+  }
+
+  private String validateMatchForm() {
+    String dateTime = txtDateTime.getText().trim();
+    try {
+      LocalDateTime.parse(dateTime, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+    } catch (DateTimeParseException ex) {
+      return "Invalid date/time. Expected format: yyyy-MM-dd HH:mm";
+    }
+    if (hasMissingRequiredFields()) {
+      return "Fill in all required fields and select 5 starters + goalkeeper per team and a main referee.";
+    }
+    ObservableList<Player> selHome = checkComboHome.getCheckModel().getCheckedItems();
+    ObservableList<Player> selAway = checkComboAway.getCheckModel().getCheckedItems();
+    if (!selHome.contains(comboHomeGk.getValue()) || !selAway.contains(comboAwayGk.getValue())) {
+      return "Goalkeepers must be among the 5 selected starters.";
+    }
+    if (!chkFriendly.isSelected() && comboChampionship.getValue() == null) {
+      return "Select a championship for competitive matches.";
+    }
+    boolean mainCertified = comboMainRef.getValue().isCertified();
+    boolean anyAssistantCertified =
+        checkComboAssistants.getCheckModel().getCheckedItems().stream()
+            .anyMatch(Referee::isCertified);
+    if (!mainCertified && !anyAssistantCertified) {
+      return "At least one officiating referee must be certified.";
+    }
+    return null;
+  }
+
+  private boolean hasMissingRequiredFields() {
+    return txtLocation.getText().trim().isEmpty()
+        || comboHome.getValue() == null
+        || comboAway.getValue() == null
+        || checkComboHome.getCheckModel().getCheckedItems().size() != 5
+        || checkComboAway.getCheckModel().getCheckedItems().size() != 5
+        || comboHomeGk.getValue() == null
+        || comboAwayGk.getValue() == null
+        || comboMainRef.getValue() == null;
+  }
+
+  private JSONObject buildMatchPayload() {
+    Referee mainRef = comboMainRef.getValue();
+    ObservableList<Player> selHome = checkComboHome.getCheckModel().getCheckedItems();
+    ObservableList<Player> selAway = checkComboAway.getCheckModel().getCheckedItems();
+    List<Long> assistantIds =
+        checkComboAssistants.getCheckModel().getCheckedItems().stream()
+            .filter(r -> r.getId() != mainRef.getId())
+            .map(Referee::getId)
+            .toList();
+
+    JSONObject json =
+        new JSONObject()
+            .put("dateTime", txtDateTime.getText().trim())
+            .put("location", txtLocation.getText().trim())
+            .put("homeTeamId", comboHome.getValue().getId())
+            .put("awayTeamId", comboAway.getValue().getId())
+            .put("homePlayerIds", selHome.stream().map(Player::getId).toArray())
+            .put("homeGoalkeeperId", comboHomeGk.getValue().getId())
+            .put("awayPlayerIds", selAway.stream().map(Player::getId).toArray())
+            .put("awayGoalkeeperId", comboAwayGk.getValue().getId())
+            .put("mainRefereeId", mainRef.getId())
+            .put("assistantRefereeIds", assistantIds)
+            .put("friendly", chkFriendly.isSelected());
+
+    if (!chkFriendly.isSelected() && comboChampionship.getValue() != null) {
+      json.put("championshipId", comboChampionship.getValue().getId());
+    }
+    return json;
+  }
+
+  private void submitMatch(Stage stage, JSONObject json, Label lblStatus) {
+    HttpRequest request =
+        ApiConfig.requestBuilder("/matches")
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json.toString()))
+            .build();
+
+    ApiConfig.HTTP_CLIENT
+        .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        .thenApply(HttpResponse::statusCode)
+        .thenAccept(
+            status ->
+                Platform.runLater(
+                    () -> {
+                      if (status == 201 || status == 200) {
+                        Main.showMenu(stage);
+                      } else {
+                        lblStatus.setText("Failed to schedule match: HTTP " + status);
+                      }
+                    }));
   }
 
   private static GridPane twoColumnGrid() {

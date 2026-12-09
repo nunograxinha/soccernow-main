@@ -28,8 +28,8 @@
       <section class="filter-card">
         <form method="get" th:action="@{/players}" class="filter-form">
           <div class="filter-group">
-            <label>Player Name</label>
-            <input type="text" name="name" placeholder="Search by name..." th:value="${param.name}">
+            <label for="filterPlayerName">Player Name</label>
+            <input type="text" id="filterPlayerName" name="name" placeholder="Search by name..." th:value="${param.name}">
           </div>
           <fieldset class="position-filter">
             <legend>Court Position</legend>
@@ -47,8 +47,8 @@
           <div class="filter-controls">
             <div class="sort-pair">
               <div class="filter-group">
-                <label>Sort By</label>
-                <select name="sort">
+                <label for="filterPlayerSort">Sort By</label>
+                <select id="filterPlayerSort" name="sort">
                   <option value="name" th:selected="${sort == 'name'}">Name</option>
                   <option value="jersey" th:selected="${sort == 'jersey'}">Jersey #</option>
                   <option value="position" th:selected="${sort == 'position'}">Position</option>
@@ -57,8 +57,8 @@
                 </select>
               </div>
               <div class="filter-group">
-                <label>Order</label>
-                <select name="dir">
+                <label for="filterPlayerDir">Order</label>
+                <select id="filterPlayerDir" name="dir">
                   <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
                   <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
                 </select>
@@ -137,20 +137,20 @@
       </div>
       <form onsubmit="submitPlayer(event)">
         <div class="form-field">
-          <label>Full Name / Username</label>
+          <label for="pName">Full Name / Username</label>
           <input type="text" id="pName" placeholder="Lucas Martins" required>
         </div>
         <div class="form-field">
-          <label>Email</label>
+          <label for="pEmail">Email</label>
           <input type="email" id="pEmail" placeholder="lucas@soccernow.io" required>
         </div>
         <div class="form-field">
-          <label>Password</label>
+          <label for="pPass">Password</label>
           <input type="password" id="pPass" placeholder="Account password" required>
         </div>
         <div class="form-grid">
           <div class="form-field">
-            <label>Position</label>
+            <label for="pPosition">Position</label>
             <select id="pPosition" required>
               <option value="Goalkeeper">Goalkeeper</option>
               <option value="Defender">Defender</option>
@@ -159,12 +159,12 @@
             </select>
           </div>
           <div class="form-field">
-            <label>Jersey Number</label>
+            <label for="pJersey">Jersey Number</label>
             <input type="number" min="1" id="pJersey" placeholder="99" required>
           </div>
         </div>
         <div class="form-field">
-          <label>Team (Optional)</label>
+          <label for="pTeam">Team (Optional)</label>
           <select id="pTeam">
             <option value="">Free Agent (No Team)</option>
             <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"></option>
@@ -188,16 +188,16 @@
       <form onsubmit="submitEditPlayer(event)">
         <input type="hidden" id="editPlayerId">
         <div class="form-field">
-          <label>Full Name / Username</label>
+          <label for="editPName">Full Name / Username</label>
           <input type="text" id="editPName" required>
         </div>
         <div class="form-field">
-          <label>Email</label>
+          <label for="editPEmail">Email</label>
           <input type="email" id="editPEmail" required>
         </div>
         <div class="form-grid">
           <div class="form-field">
-            <label>Position</label>
+            <label for="editPPosition">Position</label>
             <select id="editPPosition" required>
               <option value="Goalkeeper">Goalkeeper</option>
               <option value="Defender">Defender</option>
@@ -206,12 +206,12 @@
             </select>
           </div>
           <div class="form-field">
-            <label>Jersey Number</label>
+            <label for="editPJersey">Jersey Number</label>
             <input type="number" min="1" id="editPJersey" required>
           </div>
         </div>
         <div class="form-field">
-          <label>Team</label>
+          <label for="editPTeam">Team</label>
           <select id="editPTeam">
             <option value="">Free Agent (No Team)</option>
             <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"></option>

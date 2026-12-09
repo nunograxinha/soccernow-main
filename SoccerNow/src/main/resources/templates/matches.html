@@ -29,34 +29,34 @@
       <section class="filter-card">
         <form method="get" th:action="@{/matches}" class="filter-form">
           <div class="filter-group">
-            <label>Status</label>
-            <select name="status">
+            <label for="filterMatchStatus">Status</label>
+            <select id="filterMatchStatus" name="status">
               <option value="">All Statuses</option>
               <option value="FINISHED" th:selected="${param.status != null and param.status[0] == 'FINISHED'}">Finished</option>
               <option value="UPCOMING" th:selected="${param.status != null and param.status[0] == 'UPCOMING'}">Upcoming</option>
             </select>
           </div>
           <div class="filter-group">
-            <label>Home Goals (Min–Max)</label>
+            <label for="filterMinHomeGoals">Home Goals (Min–Max)</label>
             <div style="display:flex; gap:6px;">
-              <input type="number" name="minHomeGoals" placeholder="Min" th:value="${param.minHomeGoals}" class="short-input">
-              <input type="number" name="maxHomeGoals" placeholder="Max" th:value="${param.maxHomeGoals}" class="short-input">
+              <input type="number" id="filterMinHomeGoals" name="minHomeGoals" aria-label="Minimum home goals" placeholder="Min" th:value="${param.minHomeGoals}" class="short-input">
+              <input type="number" id="filterMaxHomeGoals" name="maxHomeGoals" aria-label="Maximum home goals" placeholder="Max" th:value="${param.maxHomeGoals}" class="short-input">
             </div>
           </div>
           <div class="filter-group">
-            <label>Away Goals (Min–Max)</label>
+            <label for="filterMinAwayGoals">Away Goals (Min–Max)</label>
             <div style="display:flex; gap:6px;">
-              <input type="number" name="minAwayGoals" placeholder="Min" th:value="${param.minAwayGoals}" class="short-input">
-              <input type="number" name="maxAwayGoals" placeholder="Max" th:value="${param.maxAwayGoals}" class="short-input">
+              <input type="number" id="filterMinAwayGoals" name="minAwayGoals" aria-label="Minimum away goals" placeholder="Min" th:value="${param.minAwayGoals}" class="short-input">
+              <input type="number" id="filterMaxAwayGoals" name="maxAwayGoals" aria-label="Maximum away goals" placeholder="Max" th:value="${param.maxAwayGoals}" class="short-input">
             </div>
           </div>
           <div class="filter-group">
-            <label>Location</label>
-            <input type="text" name="location" placeholder="Search arena..." th:value="${param.location}">
+            <label for="filterMatchLocation">Location</label>
+            <input type="text" id="filterMatchLocation" name="location" placeholder="Search arena..." th:value="${param.location}">
           </div>
           <div class="filter-group">
-            <label>Time of Day</label>
-            <select name="timeOfDay">
+            <label for="filterMatchTime">Time of Day</label>
+            <select id="filterMatchTime" name="timeOfDay">
               <option value="">Any Time</option>
               <option value="MORNING" th:selected="${param.timeOfDay != null and param.timeOfDay[0] == 'MORNING'}">Morning</option>
               <option value="AFTERNOON" th:selected="${param.timeOfDay != null and param.timeOfDay[0] == 'AFTERNOON'}">Afternoon</option>
@@ -70,8 +70,8 @@
           <div class="filter-controls">
             <div class="sort-pair">
               <div class="filter-group">
-                <label>Sort By</label>
-                <select name="sort">
+                <label for="filterMatchSort">Sort By</label>
+                <select id="filterMatchSort" name="sort">
                   <option value="date" th:selected="${sort == 'date'}">Date &amp; Time</option>
                   <option value="status" th:selected="${sort == 'status'}">Status</option>
                   <option value="location" th:selected="${sort == 'location'}">Location</option>
@@ -80,8 +80,8 @@
                 </select>
               </div>
               <div class="filter-group">
-                <label>Order</label>
-                <select name="dir">
+                <label for="filterMatchDir">Order</label>
+                <select id="filterMatchDir" name="dir">
                   <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
                   <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
                 </select>
@@ -138,18 +138,12 @@
                   <button type="button" class="btn btn-sm btn-emerald"
                           th:if="${match.status == 'IN_PROGRESS' or match.status == 'FINISHED'}"
                           th:data-id="${match.id}"
-                          th:data-home="${teamNames[match.homeTeamId]}"
-                          th:data-away="${teamNames[match.awayTeamId]}"
-                          th:data-home-goals="${match.homeGoals}"
-                          th:data-away-goals="${match.awayGoals}"
-                          onclick="openScoreModal(this)">Score</button>
-                  <button type="button" class="btn btn-sm btn-secondary"
-                          th:if="${match.status == 'IN_PROGRESS' or match.status == 'FINISHED'}"
-                          th:data-id="${match.id}"
                           th:data-home-id="${match.homeTeamId}"
                           th:data-away-id="${match.awayTeamId}"
                           th:data-home="${teamNames[match.homeTeamId]}"
                           th:data-away="${teamNames[match.awayTeamId]}"
+                          th:data-home-goals="${match.homeGoals}"
+                          th:data-away-goals="${match.awayGoals}"
                           onclick="openStatsModal(this)">Stats</button>
                   <button type="button" class="btn btn-sm btn-cobalt"
                           th:data-id="${match.id}"
@@ -182,23 +176,23 @@
       <form onsubmit="submitNewMatch(event)">
         <div class="form-grid">
           <div class="form-field">
-            <label>Date &amp; Time (yyyy-MM-dd HH:mm)</label>
+            <label for="mDateTime">Date &amp; Time (yyyy-MM-dd HH:mm)</label>
             <input type="text" id="mDateTime" placeholder="2026-12-20 19:30" required>
           </div>
           <div class="form-field">
-            <label>Venue / Location</label>
+            <label for="mLocation">Venue / Location</label>
             <input type="text" id="mLocation" placeholder="Lisbon Arena" required>
           </div>
 
           <div class="form-field">
-            <label>Home Team</label>
+            <label for="mHomeTeam">Home Team</label>
             <select id="mHomeTeam" onchange="loadSquad('home')" required>
               <option value="">Select team...</option>
               <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"></option>
             </select>
           </div>
           <div class="form-field">
-            <label>Away Team</label>
+            <label for="mAwayTeam">Away Team</label>
             <select id="mAwayTeam" onchange="loadSquad('away')" required>
               <option value="">Select team...</option>
               <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"></option>
@@ -206,32 +200,32 @@
           </div>
 
           <div class="form-field full">
-            <label>Home Starters (Select exactly 5)</label>
+            <span style="font-size:0.83rem; font-weight:600; color:var(--slate-700);">Home Starters (Select exactly 5)</span>
             <div id="homeStartersBox" class="checkbox-list">Select a home team first.</div>
           </div>
           <div class="form-field full">
-            <label>Home Goalkeeper (Must be among selected starters)</label>
+            <label for="mHomeGk">Home Goalkeeper (Must be among selected starters)</label>
             <select id="mHomeGk" required></select>
           </div>
 
           <div class="form-field full">
-            <label>Away Starters (Select exactly 5)</label>
+            <span style="font-size:0.83rem; font-weight:600; color:var(--slate-700);">Away Starters (Select exactly 5)</span>
             <div id="awayStartersBox" class="checkbox-list">Select an away team first.</div>
           </div>
           <div class="form-field full">
-            <label>Away Goalkeeper (Must be among selected starters)</label>
+            <label for="mAwayGk">Away Goalkeeper (Must be among selected starters)</label>
             <select id="mAwayGk" required></select>
           </div>
 
           <div class="form-field">
-            <label>Main Referee</label>
+            <label for="mMainRef">Main Referee</label>
             <select id="mMainRef" required>
               <option th:each="r : ${referees}" th:value="${r.id}"
                       th:text="${r.username + (r.certified ? ' (Certified)' : '')}"></option>
             </select>
           </div>
           <div class="form-field">
-            <label>Championship (Optional if Friendly)</label>
+            <label for="mChampionship">Championship (Optional if Friendly)</label>
             <select id="mChampionship">
               <option value="">Friendly Match (None)</option>
               <option th:each="c : ${championships}" th:value="${c.id}" th:text="${c.name}"></option>
@@ -246,68 +240,65 @@
     </div>
   </div>
 
-  <!-- Record Score Modal -->
-  <div th:if="${canManageMatches}" class="modal-overlay" id="scoreModal">
-    <div class="modal-card" style="max-width: 420px;">
-      <div class="modal-header">
-        <h3 class="modal-title">Record Final Score</h3>
-        <button type="button" class="modal-close" onclick="closeModal('scoreModal')">&times;</button>
-      </div>
-      <form onsubmit="submitScore(event)">
-        <input type="hidden" id="scoreMatchId">
-        <div class="form-grid">
-          <div class="form-field">
-            <label id="lblHomeTeamScore">Home Goals</label>
-            <input type="number" min="0" id="txtHomeGoals" required>
-          </div>
-          <div class="form-field">
-            <label id="lblAwayTeamScore">Away Goals</label>
-            <input type="number" min="0" id="txtAwayGoals" required>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('scoreModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Result</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Match Statistics Modal -->
+  <!-- Unified Match Score & Statistics Modal -->
   <div th:if="${canManageMatches}" class="modal-overlay" id="statsModal">
     <div class="modal-card" style="max-width: 560px;">
       <div class="modal-header">
-        <h3 class="modal-title" id="statsModalTitle">Match Statistics</h3>
-        <button type="button" class="modal-close" onclick="closeModal('statsModal')">&times;</button>
+        <h3 class="modal-title" id="statsModalTitle">Match Stats</h3>
+        <button type="button" class="modal-close" onclick="closeStatsModal()">&times;</button>
       </div>
-      <div id="statsListContainer" style="margin-bottom: 18px;">
+
+      <!-- Official Score Section -->
+      <form onsubmit="submitScore(event)" style="padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
+        <input type="hidden" id="scoreMatchId">
+        <div class="form-grid">
+          <div class="form-field" style="margin-bottom: 0;">
+            <label id="lblHomeTeamScore" for="txtHomeGoals">Home Goals</label>
+            <input type="number" min="0" id="txtHomeGoals" required>
+          </div>
+          <div class="form-field" style="margin-bottom: 0;">
+            <label id="lblAwayTeamScore" for="txtAwayGoals">Away Goals</label>
+            <input type="number" min="0" id="txtAwayGoals" required>
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top: 12px;">
+          <button type="submit" class="btn btn-sm btn-primary">Save Score</button>
+        </div>
+      </form>
+
+      <!-- Recorded Player Stats -->
+      <div id="statsListContainer" style="margin-bottom: 16px;">
         <p style="color: #64748b; font-size: 0.88rem; margin: 0;">Loading statistics...</p>
       </div>
+
+      <!-- Add / Edit Player Stat Form -->
       <form onsubmit="submitMatchStat(event)" style="border-top: 1px solid #e2e8f0; padding-top: 16px;">
         <input type="hidden" id="statsMatchId">
+        <input type="hidden" id="statsEditId">
         <div class="form-field">
-          <label>Player</label>
+          <label id="statsPlayerLabel" for="statsPlayerSelect">Player</label>
           <select id="statsPlayerSelect" required>
             <option value="">Loading players...</option>
           </select>
         </div>
         <div class="form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
           <div class="form-field">
-            <label>Goals</label>
+            <label for="statsGoals">Goals</label>
             <input type="number" min="0" value="1" id="statsGoals" required>
           </div>
           <div class="form-field">
-            <label>Yellow Cards</label>
+            <label for="statsYellow">Yellow Cards</label>
             <input type="number" min="0" max="2" value="0" id="statsYellow" required>
           </div>
           <div class="form-field">
-            <label>Red Cards</label>
+            <label for="statsRed">Red Cards</label>
             <input type="number" min="0" max="1" value="0" id="statsRed" required>
           </div>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('statsModal')">Close</button>
-          <button type="submit" class="btn btn-primary">+ Record Stat</button>
+          <button type="button" id="statsCancelEditBtn" class="btn btn-secondary" style="display:none;" onclick="cancelStatEdit()">Cancel Edit</button>
+          <button type="button" class="btn btn-secondary" onclick="closeStatsModal()">Close</button>
+          <button type="submit" id="statsSubmitBtn" class="btn btn-primary">+ Record Stat</button>
         </div>
       </form>
     </div>
@@ -323,7 +314,7 @@
       <form onsubmit="submitStatus(event)">
         <input type="hidden" id="statusMatchId">
         <div class="form-field">
-          <label>Match Status</label>
+          <label for="selMatchStatus">Match Status</label>
           <select id="selMatchStatus">
             <option value="SCHEDULED">SCHEDULED</option>
             <option value="IN_PROGRESS">IN_PROGRESS</option>
@@ -333,7 +324,7 @@
           </select>
         </div>
         <div class="form-field">
-          <label>Date &amp; Time (yyyy-MM-dd HH:mm)</label>
+          <label for="txtStatusDateTime">Date &amp; Time (yyyy-MM-dd HH:mm)</label>
           <input type="text" id="txtStatusDateTime" required>
         </div>
         <div class="modal-actions">
@@ -404,14 +395,7 @@
       }
     }
 
-    function openScoreModal(btn) {
-      document.getElementById('scoreMatchId').value = btn.dataset.id;
-      document.getElementById('lblHomeTeamScore').textContent = btn.dataset.home + ' Goals';
-      document.getElementById('lblAwayTeamScore').textContent = btn.dataset.away + ' Goals';
-      document.getElementById('txtHomeGoals').value = btn.dataset.homeGoals ?? '';
-      document.getElementById('txtAwayGoals').value = btn.dataset.awayGoals ?? '';
-      openModal('scoreModal');
-    }
+    let scoreUpdatedInModal = false;
 
     async function submitScore(e) {
       e.preventDefault();
@@ -421,10 +405,18 @@
           homeGoals: Number(document.getElementById('txtHomeGoals').value),
           awayGoals: Number(document.getElementById('txtAwayGoals').value)
         });
-        showToast('Result recorded!');
-        setTimeout(() => window.location.reload(), 600);
+        scoreUpdatedInModal = true;
+        showToast('Score saved!');
       } catch (err) {
         showToast(err.message, 'error');
+      }
+    }
+
+    function closeStatsModal() {
+      closeModal('statsModal');
+      if (scoreUpdatedInModal) {
+        scoreUpdatedInModal = false;
+        window.location.reload();
       }
     }
 
@@ -460,9 +452,16 @@
         homeName: btn.dataset.home,
         awayName: btn.dataset.away
       };
+      scoreUpdatedInModal = false;
+      document.getElementById('scoreMatchId').value = currentStatsContext.matchId;
+      document.getElementById('lblHomeTeamScore').textContent = currentStatsContext.homeName + ' Goals';
+      document.getElementById('lblAwayTeamScore').textContent = currentStatsContext.awayName + ' Goals';
+      document.getElementById('txtHomeGoals').value = btn.dataset.homeGoals ?? '';
+      document.getElementById('txtAwayGoals').value = btn.dataset.awayGoals ?? '';
       document.getElementById('statsMatchId').value = currentStatsContext.matchId;
       document.getElementById('statsModalTitle').textContent =
         'Match Stats — ' + currentStatsContext.homeName + ' vs ' + currentStatsContext.awayName;
+      cancelStatEdit();
       openModal('statsModal');
       await refreshStatsModal();
     }
@@ -518,6 +517,15 @@
               info.appendChild(r);
             }
 
+            const actions = document.createElement('div');
+            actions.className = 'action-group';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'btn btn-sm btn-cobalt';
+            editBtn.textContent = 'Edit';
+            editBtn.onclick = () => startStatEdit(s);
+
             const del = document.createElement('button');
             del.type = 'button';
             del.className = 'btn btn-sm btn-danger';
@@ -526,14 +534,17 @@
               try {
                 await apiRequest('/api/statistics/' + s.id, 'DELETE');
                 showToast('Statistic removed!');
+                cancelStatEdit();
                 await refreshStatsModal();
               } catch (err) {
                 showToast(err.message, 'error');
               }
             };
 
+            actions.appendChild(editBtn);
+            actions.appendChild(del);
             li.appendChild(info);
-            li.appendChild(del);
+            li.appendChild(actions);
             ul.appendChild(li);
           });
           listEl.appendChild(ul);
@@ -568,22 +579,61 @@
       }
     }
 
+    function startStatEdit(stat) {
+      document.getElementById('statsEditId').value = stat.id;
+      const selEl = document.getElementById('statsPlayerSelect');
+      // Ensure this player exists as a selected option while editing
+      let opt = Array.from(selEl.options).find(o => o.value === String(stat.playerId));
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = String(stat.playerId);
+        opt.textContent = stat.playerName || ('Player #' + stat.playerId);
+        selEl.appendChild(opt);
+      }
+      selEl.value = String(stat.playerId);
+      selEl.disabled = true;
+      document.getElementById('statsPlayerLabel').textContent = 'Editing Player';
+      document.getElementById('statsGoals').value = stat.goals ?? 0;
+      document.getElementById('statsYellow').value = stat.yellowCards ?? 0;
+      document.getElementById('statsRed').value = stat.redCards ?? 0;
+      document.getElementById('statsSubmitBtn').textContent = 'Save Stat';
+      document.getElementById('statsCancelEditBtn').style.display = 'inline-flex';
+    }
+
+    function cancelStatEdit() {
+      document.getElementById('statsEditId').value = '';
+      const selEl = document.getElementById('statsPlayerSelect');
+      selEl.disabled = false;
+      selEl.value = '';
+      document.getElementById('statsPlayerLabel').textContent = 'Player';
+      document.getElementById('statsGoals').value = 1;
+      document.getElementById('statsYellow').value = 0;
+      document.getElementById('statsRed').value = 0;
+      document.getElementById('statsSubmitBtn').textContent = '+ Record Stat';
+      document.getElementById('statsCancelEditBtn').style.display = 'none';
+    }
+
     async function submitMatchStat(e) {
       e.preventDefault();
+      const editId = document.getElementById('statsEditId').value;
       const playerId = document.getElementById('statsPlayerSelect').value;
       if (!playerId) return;
+      const payload = {
+        matchId: Number(document.getElementById('statsMatchId').value),
+        playerId: Number(playerId),
+        goals: Number(document.getElementById('statsGoals').value),
+        yellowCards: Number(document.getElementById('statsYellow').value),
+        redCards: Number(document.getElementById('statsRed').value)
+      };
       try {
-        await apiRequest('/api/statistics', 'POST', {
-          matchId: Number(document.getElementById('statsMatchId').value),
-          playerId: Number(playerId),
-          goals: Number(document.getElementById('statsGoals').value),
-          yellowCards: Number(document.getElementById('statsYellow').value),
-          redCards: Number(document.getElementById('statsRed').value)
-        });
-        showToast('Match statistic recorded!');
-        document.getElementById('statsGoals').value = 1;
-        document.getElementById('statsYellow').value = 0;
-        document.getElementById('statsRed').value = 0;
+        if (editId) {
+          await apiRequest('/api/statistics/' + editId, 'PUT', payload);
+          showToast('Match statistic updated!');
+        } else {
+          await apiRequest('/api/statistics', 'POST', payload);
+          showToast('Match statistic recorded!');
+        }
+        cancelStatEdit();
         await refreshStatsModal();
       } catch (err) {
         showToast(err.message, 'error');

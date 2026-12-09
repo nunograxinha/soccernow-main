@@ -1,6 +1,5 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Comparator;
@@ -95,7 +94,7 @@ public class ChampionshipListView {
     btnDelete.setOnAction(
         e -> {
           ChampionshipSummary selected = table.getSelectionModel().getSelectedItem();
-          if (selected != null) {
+          if (selected != null && UiComponents.confirmDelete("championship", selected.getName())) {
             HttpRequest request =
                 ApiConfig.requestBuilder("/championships/" + selected.getId())
                     .DELETE()
@@ -183,59 +182,66 @@ public class ChampionshipListView {
         .thenCombine(
             ApiConfig.HTTP_CLIENT.sendAsync(champsReq, HttpResponse.BodyHandlers.ofString()),
             (pair, champsResp) -> new String[] {pair[0], pair[1], champsResp.body()})
-        .thenAccept(
-            bodies ->
-                Platform.runLater(
-                    () -> {
-                      teamNames.clear();
-                      if (bodies[0].trim().startsWith("[")) {
-                        JSONArray tArr = new JSONArray(bodies[0]);
-                        for (int i = 0; i < tArr.length(); i++) {
-                          JSONObject t = tArr.getJSONObject(i);
-                          teamNames.put(t.getLong("id"), t.optString("name", ""));
-                        }
-                      }
-                      cachedMatches =
-                          bodies[1].trim().startsWith("[")
-                              ? new JSONArray(bodies[1])
-                              : new JSONArray();
+        .thenAccept(bodies -> Platform.runLater(() -> applyLoadedData(table, bodies)));
+  }
 
-                      ChampionshipSummary prevSelected =
-                          table.getSelectionModel().getSelectedItem();
-                      Long prevId = prevSelected != null ? prevSelected.getId() : null;
+  private void applyLoadedData(TableView<ChampionshipSummary> table, String[] bodies) {
+    parseTeamNames(bodies[0]);
+    cachedMatches =
+        bodies[1].trim().startsWith("[") ? new JSONArray(bodies[1]) : new JSONArray();
 
-                      championships.clear();
-                      if (bodies[2].trim().startsWith("[")) {
-                        JSONArray arr = new JSONArray(bodies[2]);
-                        for (int i = 0; i < arr.length(); i++) {
-                          JSONObject obj = arr.getJSONObject(i);
-                          championships.add(
-                              new ChampionshipSummary(
-                                  obj.getLong("id"),
-                                  obj.optString("name", ""),
-                                  obj.optString("startDate", ""),
-                                  obj.optString("endDate", ""),
-                                  obj.optString("format", "")));
-                        }
-                      }
+    ChampionshipSummary prevSelected = table.getSelectionModel().getSelectedItem();
+    Long prevId = prevSelected != null ? prevSelected.getId() : null;
 
-                      ChampionshipSummary toSelect =
-                          championships.stream()
-                              .filter(c -> prevId != null && c.getId() == prevId)
-                              .findFirst()
-                              .orElseGet(
-                                  () ->
-                                      championships.stream()
-                                          .filter(c -> "LEAGUE".equalsIgnoreCase(c.getFormat()))
-                                          .findFirst()
-                                          .orElse(null));
-                      if (toSelect != null) {
-                        table.getSelectionModel().select(toSelect);
-                        updateStandingsFor(toSelect);
-                      } else {
-                        updateStandingsFor(null);
-                      }
-                    }));
+    parseChampionships(bodies[2]);
+    selectChampionship(table, prevId);
+  }
+
+  private void parseTeamNames(String json) {
+    teamNames.clear();
+    if (!json.trim().startsWith("[")) {
+      return;
+    }
+    JSONArray tArr = new JSONArray(json);
+    for (int i = 0; i < tArr.length(); i++) {
+      JSONObject t = tArr.getJSONObject(i);
+      teamNames.put(t.getLong("id"), t.optString("name", ""));
+    }
+  }
+
+  private void parseChampionships(String json) {
+    championships.clear();
+    if (!json.trim().startsWith("[")) {
+      return;
+    }
+    JSONArray arr = new JSONArray(json);
+    for (int i = 0; i < arr.length(); i++) {
+      JSONObject obj = arr.getJSONObject(i);
+      championships.add(
+          new ChampionshipSummary(
+              obj.getLong("id"),
+              obj.optString("name", ""),
+              obj.optString("startDate", ""),
+              obj.optString("endDate", ""),
+              obj.optString("format", "")));
+    }
+  }
+
+  private void selectChampionship(TableView<ChampionshipSummary> table, Long prevId) {
+    ChampionshipSummary toSelect =
+        championships.stream()
+            .filter(c -> prevId != null && c.getId() == prevId)
+            .findFirst()
+            .orElseGet(
+                () ->
+                    championships.stream()
+                        .filter(c -> "LEAGUE".equalsIgnoreCase(c.getFormat()))
+                        .findFirst()
+                        .orElse(null));
+    if (toSelect != null) {
+      table.getSelectionModel().select(toSelect);
+    }
+    updateStandingsFor(toSelect);
   }
 
   private void updateStandingsFor(ChampionshipSummary champ) {
@@ -252,39 +258,7 @@ public class ChampionshipListView {
 
     Map<Long, int[]> stats = new HashMap<>(); // [played, won, drawn, lost, gf, ga]
     for (int i = 0; i < cachedMatches.length(); i++) {
-      JSONObject m = cachedMatches.getJSONObject(i);
-      if (m.isNull("championshipId") || m.optLong("championshipId", -1) != champ.getId()) {
-        continue;
-      }
-      long homeId = m.optLong("homeTeamId", -1);
-      long awayId = m.optLong("awayTeamId", -1);
-      if (homeId < 0 || awayId < 0) continue;
-
-      int[] home = stats.computeIfAbsent(homeId, k -> new int[6]);
-      int[] away = stats.computeIfAbsent(awayId, k -> new int[6]);
-
-      if ("FINISHED".equals(m.optString("status"))
-          && !m.isNull("homeGoals")
-          && !m.isNull("awayGoals")) {
-        int hg = m.getInt("homeGoals");
-        int ag = m.getInt("awayGoals");
-        home[0]++;
-        away[0]++;
-        home[4] += hg;
-        home[5] += ag;
-        away[4] += ag;
-        away[5] += hg;
-        if (hg > ag) {
-          home[1]++;
-          away[3]++;
-        } else if (hg < ag) {
-          away[1]++;
-          home[3]++;
-        } else {
-          home[2]++;
-          away[2]++;
-        }
-      }
+      accumulateMatchStanding(cachedMatches.getJSONObject(i), champ.getId(), stats);
     }
 
     List<StandingRow> rows =
@@ -328,6 +302,43 @@ public class ChampionshipListView {
               r.goalsAgainst(),
               r.goalDifference(),
               r.points()));
+    }
+  }
+
+  private void accumulateMatchStanding(JSONObject m, long champId, Map<Long, int[]> stats) {
+    if (m.isNull("championshipId") || m.optLong("championshipId", -1) != champId) {
+      return;
+    }
+    long homeId = m.optLong("homeTeamId", -1);
+    long awayId = m.optLong("awayTeamId", -1);
+    if (homeId < 0 || awayId < 0) {
+      return;
+    }
+    int[] home = stats.computeIfAbsent(homeId, k -> new int[6]);
+    int[] away = stats.computeIfAbsent(awayId, k -> new int[6]);
+    if ("FINISHED".equals(m.optString("status"))
+        && !m.isNull("homeGoals")
+        && !m.isNull("awayGoals")) {
+      recordFinishedMatch(home, away, m.getInt("homeGoals"), m.getInt("awayGoals"));
+    }
+  }
+
+  private void recordFinishedMatch(int[] home, int[] away, int hg, int ag) {
+    home[0]++;
+    away[0]++;
+    home[4] += hg;
+    home[5] += ag;
+    away[4] += ag;
+    away[5] += hg;
+    if (hg > ag) {
+      home[1]++;
+      away[3]++;
+    } else if (hg < ag) {
+      away[1]++;
+      home[3]++;
+    } else {
+      home[2]++;
+      away[2]++;
     }
   }
 

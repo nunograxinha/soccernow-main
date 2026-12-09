@@ -28,26 +28,26 @@
       <section class="filter-card">
         <form method="get" th:action="@{/referees}" class="filter-form">
           <div class="filter-group">
-            <label>Referee Name</label>
-            <input type="text" name="name" placeholder="Search official..." th:value="${param.name}">
+            <label for="filterRefName">Referee Name</label>
+            <input type="text" id="filterRefName" name="name" placeholder="Search official..." th:value="${param.name}">
           </div>
           <div class="filter-group">
-            <label>Completed Matches Officiated</label>
-            <input type="number" min="0" name="matchCount" placeholder="Exact #" th:value="${param.matchCount}" class="short-input">
+            <label for="filterRefMatches">Completed Matches Officiated</label>
+            <input type="number" id="filterRefMatches" min="0" name="matchCount" placeholder="Exact #" th:value="${param.matchCount}" class="short-input">
           </div>
           <div class="filter-controls">
             <div class="sort-pair">
               <div class="filter-group">
-                <label>Sort By</label>
-                <select name="sort">
+                <label for="filterRefSort">Sort By</label>
+                <select id="filterRefSort" name="sort">
                   <option value="name" th:selected="${sort == 'name'}">Name</option>
                   <option value="matches" th:selected="${sort == 'matches'}">Matches Officiated</option>
                   <option value="certified" th:selected="${sort == 'certified'}">Certification</option>
                 </select>
               </div>
               <div class="filter-group">
-                <label>Order</label>
-                <select name="dir">
+                <label for="filterRefDir">Order</label>
+                <select id="filterRefDir" name="dir">
                   <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
                   <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
                 </select>
@@ -115,15 +115,15 @@
       </div>
       <form onsubmit="submitReferee(event)">
         <div class="form-field">
-          <label>Full Name / Username</label>
+          <label for="rName">Full Name / Username</label>
           <input type="text" id="rName" placeholder="Sophia Official" required>
         </div>
         <div class="form-field">
-          <label>Email</label>
+          <label for="rEmail">Email</label>
           <input type="email" id="rEmail" placeholder="sophia.ref@soccernow.io" required>
         </div>
         <div class="form-field">
-          <label>Password</label>
+          <label for="rPass">Password</label>
           <input type="password" id="rPass" placeholder="Account password" required>
         </div>
         <div class="form-field">
@@ -150,11 +150,11 @@
       <form onsubmit="submitEditReferee(event)">
         <input type="hidden" id="editRefId">
         <div class="form-field">
-          <label>Full Name / Username</label>
+          <label for="editRName">Full Name / Username</label>
           <input type="text" id="editRName" required>
         </div>
         <div class="form-field">
-          <label>Email</label>
+          <label for="editREmail">Email</label>
           <input type="email" id="editREmail" required>
         </div>
         <div class="form-field">

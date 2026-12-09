@@ -1,6 +1,5 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -8,12 +7,9 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.BorderPane;
@@ -112,7 +108,7 @@ public class UserListView {
     btnDeletePlayer.setOnAction(
         e -> {
           Player selected = tablePlayers.getSelectionModel().getSelectedItem();
-          if (selected != null) {
+          if (selected != null && UiComponents.confirmDelete("player", selected.getUsername())) {
             deleteResource("/players/" + selected.getId(), "Player", this::fetchPlayers);
           }
         });
@@ -128,7 +124,7 @@ public class UserListView {
     btnDeleteReferee.setOnAction(
         e -> {
           Referee selected = tableReferees.getSelectionModel().getSelectedItem();
-          if (selected != null) {
+          if (selected != null && UiComponents.confirmDelete("referee", selected.getUsername())) {
             deleteResource("/referees/" + selected.getId(), "Referee", this::fetchReferees);
           }
         });

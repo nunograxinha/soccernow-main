@@ -28,12 +28,12 @@
       <section class="filter-card">
         <form method="get" th:action="@{/championships}" class="filter-form">
           <div class="filter-group">
-            <label>Championship Name</label>
-            <input type="text" name="name" placeholder="Search tournament..." th:value="${param.name}">
+            <label for="filterChampName">Championship Name</label>
+            <input type="text" id="filterChampName" name="name" placeholder="Search tournament..." th:value="${param.name}">
           </div>
           <div class="filter-group">
-            <label>Participating Team</label>
-            <select name="teamId">
+            <label for="filterChampTeam">Participating Team</label>
+            <select id="filterChampTeam" name="teamId">
               <option value="">All Teams</option>
               <option th:each="team : ${teams}"
                       th:value="${team.id}"
@@ -42,18 +42,18 @@
             </select>
           </div>
           <div class="filter-group">
-            <label>Completed Matches</label>
-            <input type="number" min="0" name="completedMatches" th:value="${param.completedMatches}" class="short-input">
+            <label for="filterChampCompleted">Completed Matches</label>
+            <input type="number" id="filterChampCompleted" min="0" name="completedMatches" th:value="${param.completedMatches}" class="short-input">
           </div>
           <div class="filter-group">
-            <label>Upcoming Matches</label>
-            <input type="number" min="0" name="upcomingMatches" th:value="${param.upcomingMatches}" class="short-input">
+            <label for="filterChampUpcoming">Upcoming Matches</label>
+            <input type="number" id="filterChampUpcoming" min="0" name="upcomingMatches" th:value="${param.upcomingMatches}" class="short-input">
           </div>
           <div class="filter-controls">
             <div class="sort-pair">
               <div class="filter-group">
-                <label>Sort By</label>
-                <select name="sort">
+                <label for="filterChampSort">Sort By</label>
+                <select id="filterChampSort" name="sort">
                   <option value="name" th:selected="${sort == 'name'}">Name</option>
                   <option value="startDate" th:selected="${sort == 'startDate'}">Start Date</option>
                   <option value="format" th:selected="${sort == 'format'}">Format</option>
@@ -62,8 +62,8 @@
                 </select>
               </div>
               <div class="filter-group">
-                <label>Order</label>
-                <select name="dir">
+                <label for="filterChampDir">Order</label>
+                <select id="filterChampDir" name="dir">
                   <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
                   <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
                 </select>
@@ -183,21 +183,21 @@
       </div>
       <form onsubmit="submitChamp(event)">
         <div class="form-field">
-          <label>Tournament Name</label>
+          <label for="cName">Tournament Name</label>
           <input type="text" id="cName" placeholder="Spring Futsal Cup 2027" required>
         </div>
         <div class="form-grid">
           <div class="form-field">
-            <label>Start Date</label>
+            <label for="cStart">Start Date</label>
             <input type="date" id="cStart" required>
           </div>
           <div class="form-field">
-            <label>End Date</label>
+            <label for="cEnd">End Date</label>
             <input type="date" id="cEnd" required>
           </div>
         </div>
         <div class="form-field">
-          <label>Format</label>
+          <label for="cFormat">Format</label>
           <select id="cFormat" required>
             <option value="LEAGUE">LEAGUE (Points Table)</option>
             <option value="KNOCKOUT">KNOCKOUT (Elimination)</option>
@@ -221,21 +221,21 @@
       <form onsubmit="submitEditChamp(event)">
         <input type="hidden" id="editChampId">
         <div class="form-field">
-          <label>Tournament Name</label>
+          <label for="editCName">Tournament Name</label>
           <input type="text" id="editCName" required>
         </div>
         <div class="form-grid">
           <div class="form-field">
-            <label>Start Date</label>
+            <label for="editCStart">Start Date</label>
             <input type="date" id="editCStart" required>
           </div>
           <div class="form-field">
-            <label>End Date</label>
+            <label for="editCEnd">End Date</label>
             <input type="date" id="editCEnd" required>
           </div>
         </div>
         <div class="form-field">
-          <label>Format</label>
+          <label for="editCFormat">Format</label>
           <select id="editCFormat" required>
             <option value="LEAGUE">LEAGUE (Points Table)</option>
             <option value="KNOCKOUT">KNOCKOUT (Elimination)</option>

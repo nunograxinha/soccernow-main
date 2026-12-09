@@ -28,34 +28,34 @@
       <section class="filter-card">
         <form method="get" th:action="@{/teams}" class="filter-form">
           <div class="filter-group">
-            <label>Team Name</label>
-            <input type="text" name="name" placeholder="Starts with..." th:value="${param.name}">
+            <label for="filterTeamName">Team Name</label>
+            <input type="text" id="filterTeamName" name="name" placeholder="Starts with..." th:value="${param.name}">
           </div>
           <div class="filter-group">
-            <label>Squad Size</label>
-            <input type="number" min="0" name="playerCount" placeholder="Exact #" th:value="${param.playerCount}" class="short-input">
+            <label for="filterTeamPlayers">Squad Size</label>
+            <input type="number" id="filterTeamPlayers" min="0" name="playerCount" placeholder="Exact #" th:value="${param.playerCount}" class="short-input">
           </div>
           <div class="filter-group">
-            <label>Achievements</label>
-            <input type="text" name="achievements" placeholder="e.g. Cup..." th:value="${param.achievements}">
+            <label for="filterTeamAchievements">Achievements</label>
+            <input type="text" id="filterTeamAchievements" name="achievements" placeholder="e.g. Cup..." th:value="${param.achievements}">
           </div>
           <div class="filter-group">
-            <label>Missing Position</label>
-            <input type="text" name="missingPosition" placeholder="e.g. Goalkeeper" th:value="${param.missingPosition}">
+            <label for="filterTeamMissingPos">Missing Position</label>
+            <input type="text" id="filterTeamMissingPos" name="missingPosition" placeholder="e.g. Goalkeeper" th:value="${param.missingPosition}">
           </div>
           <div class="filter-controls">
             <div class="sort-pair">
               <div class="filter-group">
-                <label>Sort By</label>
-                <select name="sort">
+                <label for="filterTeamSort">Sort By</label>
+                <select id="filterTeamSort" name="sort">
                   <option value="name" th:selected="${sort == 'name'}">Name</option>
                   <option value="city" th:selected="${sort == 'city'}">City</option>
                   <option value="players" th:selected="${sort == 'players'}">Squad Size</option>
                 </select>
               </div>
               <div class="filter-group">
-                <label>Order</label>
-                <select name="dir">
+                <label for="filterTeamDir">Order</label>
+                <select id="filterTeamDir" name="dir">
                   <option value="asc" th:selected="${dir == 'asc'}">Ascending</option>
                   <option value="desc" th:selected="${dir == 'desc'}">Descending</option>
                 </select>
@@ -137,19 +137,19 @@
       <form onsubmit="submitTeam(event)">
         <div class="form-grid">
           <div class="form-field">
-            <label>Team Name</label>
+            <label for="tName">Team Name</label>
             <input type="text" id="tName" placeholder="Braga Warriors" required>
           </div>
           <div class="form-field">
-            <label>City</label>
+            <label for="tCity">City</label>
             <input type="text" id="tCity" placeholder="Braga" required>
           </div>
           <div class="form-field full">
-            <label>Achievements</label>
+            <label for="tAchievements">Achievements</label>
             <input type="text" id="tAchievements" placeholder="e.g. 2025 Supercup Winners">
           </div>
           <div class="form-field full">
-            <label>Assign Squad Players (Free Agents)</label>
+            <label for="createSquadSelect">Assign Squad Players (Free Agents)</label>
             <div class="squad-picker-row">
               <select id="createSquadSelect">
                 <option value="">Select free agent...</option>
@@ -187,19 +187,19 @@
         <input type="hidden" id="editTeamHistory">
         <div class="form-grid">
           <div class="form-field">
-            <label>Team Name</label>
+            <label for="editTName">Team Name</label>
             <input type="text" id="editTName" required>
           </div>
           <div class="form-field">
-            <label>City</label>
+            <label for="editTCity">City</label>
             <input type="text" id="editTCity" required>
           </div>
           <div class="form-field full">
-            <label>Achievements</label>
+            <label for="editTAchievements">Achievements</label>
             <input type="text" id="editTAchievements" placeholder="e.g. 2025 Supercup Winners">
           </div>
           <div class="form-field full">
-            <label>Squad Roster (Current Players &amp; Free Agents)</label>
+            <label for="editSquadSelect">Squad Roster (Current Players &amp; Free Agents)</label>
             <div class="squad-picker-row">
               <select id="editSquadSelect">
                 <option value="">Select player to add...</option>

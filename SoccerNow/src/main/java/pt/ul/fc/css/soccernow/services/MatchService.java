@@ -139,45 +139,52 @@ public class MatchService {
   }
 
   private void validateMatch(MatchDTO dto) {
+    validateTeams(dto);
+    validateStarters(dto);
+    if (!dto.isFriendly() && dto.getChampionshipId() == null) {
+      throw new IllegalArgumentException("Non-friendly matches must belong to a championship");
+    }
+    validateReferees(dto);
+  }
+
+  private void validateTeams(MatchDTO dto) {
     if (dto.getHomeTeamId() == null || dto.getAwayTeamId() == null) {
       throw new IllegalArgumentException("Home and away teams are required");
     }
     if (dto.getHomeTeamId().equals(dto.getAwayTeamId())) {
       throw new IllegalArgumentException("Home and away teams must be different");
     }
+    if (!teamService.existsById(dto.getHomeTeamId())
+        || !teamService.existsById(dto.getAwayTeamId())) {
+      throw new IllegalArgumentException("One or both teams were not found");
+    }
+  }
 
+  private void validateStarters(MatchDTO dto) {
     if (dto.getHomePlayerIds() == null
         || dto.getAwayPlayerIds() == null
         || dto.getHomePlayerIds().length != 5
         || dto.getAwayPlayerIds().length != 5) {
       throw new IllegalArgumentException("Each team must have exactly 5 starting players");
     }
-
     if (!containsPlayer(dto.getHomePlayerIds(), dto.getHomeGoalkeeperId())) {
       throw new IllegalArgumentException("Home goalkeeper must be among the home starting players");
     }
     if (!containsPlayer(dto.getAwayPlayerIds(), dto.getAwayGoalkeeperId())) {
       throw new IllegalArgumentException("Away goalkeeper must be among the away starting players");
     }
+  }
 
-    if (!dto.isFriendly() && dto.getChampionshipId() == null) {
-      throw new IllegalArgumentException("Non-friendly matches must belong to a championship");
-    }
-
-    if (!teamService.existsById(dto.getHomeTeamId())
-        || !teamService.existsById(dto.getAwayTeamId())) {
-      throw new IllegalArgumentException("One or both teams were not found");
-    }
-
+  private void validateReferees(MatchDTO dto) {
     if (!refereeService.existsById(dto.getMainRefereeId())) {
       throw new IllegalArgumentException("Main referee not found");
     }
-
-    if (dto.getAssistantRefereeIds() != null) {
-      for (Long refereeId : dto.getAssistantRefereeIds()) {
-        if (!refereeService.existsById(refereeId)) {
-          throw new IllegalArgumentException("Assistant referee not found: " + refereeId);
-        }
+    if (dto.getAssistantRefereeIds() == null) {
+      return;
+    }
+    for (Long refereeId : dto.getAssistantRefereeIds()) {
+      if (!refereeService.existsById(refereeId)) {
+        throw new IllegalArgumentException("Assistant referee not found: " + refereeId);
       }
     }
   }

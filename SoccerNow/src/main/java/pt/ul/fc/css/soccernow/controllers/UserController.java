@@ -44,7 +44,7 @@ public class UserController {
 
   @GetMapping("/{id}")
   @Operation(summary = "Get user by ID", description = "Returns a player or referee by ID.")
-  public ResponseEntity<?> getUserById(@PathVariable Long id) {
+  public ResponseEntity<Object> getUserById(@PathVariable Long id) {
     return ResponseEntity.ok(userService.getUserById(id));
   }
 

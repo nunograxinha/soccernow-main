@@ -3,6 +3,7 @@ package pt.ul.fc.css.soccernow.controllers;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,66 +39,101 @@ public class PlayersViewController {
 
     List<PlayerDTO> players = playerService.getAllPlayers();
     List<TeamDTO> teams = teamService.getAllTeams();
+    TeamLookup teamLookup = buildTeamLookup(teams);
+    List<String> selectedPositions = normalizePositions(positions);
 
+    players = filterByMyTeam(players, myTeam, model, teamLookup.allPlayerTeamIds());
+    players = filterByName(players, name);
+    players = filterByPositions(players, selectedPositions);
+    players = sortPlayers(players, sort, dir, teamLookup.playerTeams());
+
+    model.addAttribute("players", players);
+    model.addAttribute("teams", teams);
+    model.addAttribute("playerTeams", teamLookup.playerTeams());
+    model.addAttribute("playerTeamIds", teamLookup.playerTeamIds());
+    model.addAttribute("selectedPositions", selectedPositions);
+    model.addAttribute("myTeam", myTeam);
+    model.addAttribute("sort", sort);
+    model.addAttribute("dir", dir);
+    return "players";
+  }
+
+  private TeamLookup buildTeamLookup(List<TeamDTO> teams) {
     Map<Long, List<String>> teamsByPlayer = new HashMap<>();
     Map<Long, Long> playerTeamIds = new HashMap<>();
     Map<Long, Set<Long>> allPlayerTeamIds = new HashMap<>();
     for (TeamDTO team : teams) {
-      if (team.getPlayers() != null) {
-        for (PlayerDTO p : team.getPlayers()) {
-          teamsByPlayer.computeIfAbsent(p.getId(), k -> new ArrayList<>()).add(team.getName());
-          playerTeamIds.putIfAbsent(p.getId(), team.getId());
-          allPlayerTeamIds
-              .computeIfAbsent(p.getId(), k -> new java.util.HashSet<>())
-              .add(team.getId());
-        }
+      if (team.getPlayers() == null) {
+        continue;
+      }
+      for (PlayerDTO p : team.getPlayers()) {
+        teamsByPlayer.computeIfAbsent(p.getId(), k -> new ArrayList<>()).add(team.getName());
+        playerTeamIds.putIfAbsent(p.getId(), team.getId());
+        allPlayerTeamIds.computeIfAbsent(p.getId(), k -> new HashSet<>()).add(team.getId());
       }
     }
     Map<Long, String> playerTeams = new HashMap<>();
     teamsByPlayer.forEach((playerId, names) -> playerTeams.put(playerId, String.join(", ", names)));
+    return new TeamLookup(playerTeams, playerTeamIds, allPlayerTeamIds);
+  }
 
-    if (myTeam) {
-      Object rawMyTeamIds = model.getAttribute("myTeamIds");
-      if (rawMyTeamIds instanceof Set<?> idSet && !idSet.isEmpty()) {
-        players =
-            players.stream()
-                .filter(
-                    p ->
-                        allPlayerTeamIds
-                            .getOrDefault(p.getId(), Set.of())
-                            .stream()
-                            .anyMatch(idSet::contains))
-                .toList();
-      }
+  private List<PlayerDTO> filterByMyTeam(
+      List<PlayerDTO> players,
+      boolean myTeam,
+      Model model,
+      Map<Long, Set<Long>> allPlayerTeamIds) {
+    if (!myTeam) {
+      return players;
     }
-
-    if (name != null && !name.isBlank()) {
-      players =
-          players.stream()
-              .filter(p -> p.getUsername() != null && p.getUsername().toLowerCase().contains(name.toLowerCase()))
-              .toList();
+    Object rawMyTeamIds = model.getAttribute("myTeamIds");
+    if (rawMyTeamIds instanceof Set<?> idSet && !idSet.isEmpty()) {
+      return players.stream()
+          .filter(
+              p ->
+                  allPlayerTeamIds.getOrDefault(p.getId(), Set.of()).stream()
+                      .anyMatch(idSet::contains))
+          .toList();
     }
+    return players;
+  }
 
-    List<String> selectedPositions =
-        positions == null
-            ? List.of()
-            : positions.stream()
-                .filter(position -> position != null && !position.isBlank())
-                .map(String::trim)
-                .toList();
-    if (!selectedPositions.isEmpty()) {
-      List<String> normalizedPositions =
-          selectedPositions.stream().map(position -> position.toLowerCase(Locale.ROOT)).toList();
-      players =
-          players.stream()
-              .filter(
-                  player ->
-                      player.getPosition() != null
-                          && normalizedPositions.contains(
-                              player.getPosition().toLowerCase(Locale.ROOT)))
-              .toList();
+  private List<PlayerDTO> filterByName(List<PlayerDTO> players, String name) {
+    if (name == null || name.isBlank()) {
+      return players;
     }
+    String query = name.toLowerCase(Locale.ROOT);
+    return players.stream()
+        .filter(p -> p.getUsername() != null && p.getUsername().toLowerCase(Locale.ROOT).contains(query))
+        .toList();
+  }
 
+  private List<String> normalizePositions(List<String> positions) {
+    if (positions == null) {
+      return List.of();
+    }
+    return positions.stream()
+        .filter(position -> position != null && !position.isBlank())
+        .map(String::trim)
+        .toList();
+  }
+
+  private List<PlayerDTO> filterByPositions(
+      List<PlayerDTO> players, List<String> selectedPositions) {
+    if (selectedPositions.isEmpty()) {
+      return players;
+    }
+    List<String> normalizedPositions =
+        selectedPositions.stream().map(position -> position.toLowerCase(Locale.ROOT)).toList();
+    return players.stream()
+        .filter(
+            player ->
+                player.getPosition() != null
+                    && normalizedPositions.contains(player.getPosition().toLowerCase(Locale.ROOT)))
+        .toList();
+  }
+
+  private List<PlayerDTO> sortPlayers(
+      List<PlayerDTO> players, String sort, String dir, Map<Long, String> playerTeams) {
     Comparator<PlayerDTO> comparator =
         switch (sort) {
           case "jersey" -> Comparator.comparing(
@@ -114,16 +150,11 @@ public class PlayersViewController {
     if ("desc".equalsIgnoreCase(dir)) {
       comparator = comparator.reversed();
     }
-    players = players.stream().sorted(comparator).toList();
-
-    model.addAttribute("players", players);
-    model.addAttribute("teams", teams);
-    model.addAttribute("playerTeams", playerTeams);
-    model.addAttribute("playerTeamIds", playerTeamIds);
-    model.addAttribute("selectedPositions", selectedPositions);
-    model.addAttribute("myTeam", myTeam);
-    model.addAttribute("sort", sort);
-    model.addAttribute("dir", dir);
-    return "players";
+    return players.stream().sorted(comparator).toList();
   }
+
+  private record TeamLookup(
+      Map<Long, String> playerTeams,
+      Map<Long, Long> playerTeamIds,
+      Map<Long, Set<Long>> allPlayerTeamIds) {}
 }

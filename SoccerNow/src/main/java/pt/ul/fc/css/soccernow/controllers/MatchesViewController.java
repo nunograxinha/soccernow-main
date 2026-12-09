@@ -57,86 +57,11 @@ public class MatchesViewController {
       Model model) {
 
     List<MatchDTO> matches = matchService.getAllMatches();
-
-    if (myTeam) {
-      Object rawMyTeamIds = model.getAttribute("myTeamIds");
-      if (rawMyTeamIds instanceof Set<?> idSet && !idSet.isEmpty()) {
-        matches =
-            matches.stream()
-                .filter(
-                    m -> idSet.contains(m.getHomeTeamId()) || idSet.contains(m.getAwayTeamId()))
-                .toList();
-      }
-    }
-
-    if ("FINISHED".equalsIgnoreCase(status)) {
-      matches = matches.stream().filter(m -> "FINISHED".equals(m.getStatus())).toList();
-    } else if ("UPCOMING".equalsIgnoreCase(status)) {
-      matches =
-          matches.stream()
-              .filter(m -> "SCHEDULED".equals(m.getStatus()) || "POSTPONED".equals(m.getStatus()))
-              .toList();
-    }
-
-    if (minHomeGoals != null) {
-      matches =
-          matches.stream()
-              .filter(m -> m.getHomeGoals() != null && m.getHomeGoals() >= minHomeGoals)
-              .toList();
-    }
-    if (maxHomeGoals != null) {
-      matches =
-          matches.stream()
-              .filter(m -> m.getHomeGoals() != null && m.getHomeGoals() <= maxHomeGoals)
-              .toList();
-    }
-    if (minAwayGoals != null) {
-      matches =
-          matches.stream()
-              .filter(m -> m.getAwayGoals() != null && m.getAwayGoals() >= minAwayGoals)
-              .toList();
-    }
-    if (maxAwayGoals != null) {
-      matches =
-          matches.stream()
-              .filter(m -> m.getAwayGoals() != null && m.getAwayGoals() <= maxAwayGoals)
-              .toList();
-    }
-
-    if (location != null && !location.isBlank()) {
-      matches =
-          matches.stream()
-              .filter(
-                  m ->
-                      m.getLocation() != null
-                          && m.getLocation().toLowerCase().contains(location.toLowerCase()))
-              .toList();
-    }
-
-    if (timeOfDay != null && !timeOfDay.isBlank()) {
-      matches =
-          matches.stream()
-              .filter(m -> resolveTimeOfDay(m.getDateTime()).equalsIgnoreCase(timeOfDay))
-              .toList();
-    }
-
-    Comparator<MatchDTO> comparator =
-        switch (sort) {
-          case "status" -> Comparator.comparing(
-              m -> m.getStatus() == null ? "" : m.getStatus(), String.CASE_INSENSITIVE_ORDER);
-          case "location" -> Comparator.comparing(
-              m -> m.getLocation() == null ? "" : m.getLocation(), String.CASE_INSENSITIVE_ORDER);
-          case "homeGoals" -> Comparator.comparing(
-              MatchDTO::getHomeGoals, Comparator.nullsLast(Comparator.naturalOrder()));
-          case "awayGoals" -> Comparator.comparing(
-              MatchDTO::getAwayGoals, Comparator.nullsLast(Comparator.naturalOrder()));
-          default -> Comparator.comparing(
-              m -> m.getDateTime() == null ? "" : m.getDateTime(), String.CASE_INSENSITIVE_ORDER);
-        };
-    if ("desc".equalsIgnoreCase(dir)) {
-      comparator = comparator.reversed();
-    }
-    matches = matches.stream().sorted(comparator).toList();
+    matches = filterByMyTeam(matches, myTeam, model);
+    matches = filterByStatus(matches, status);
+    matches = filterByGoals(matches, minHomeGoals, maxHomeGoals, minAwayGoals, maxAwayGoals);
+    matches = filterByLocationAndTime(matches, location, timeOfDay);
+    matches = sortMatches(matches, sort, dir);
 
     List<TeamDTO> allTeams = teamService.getAllTeams();
     Map<Long, String> teamNames =
@@ -157,6 +82,89 @@ public class MatchesViewController {
     model.addAttribute("sort", sort);
     model.addAttribute("dir", dir);
     return "matches";
+  }
+
+  private List<MatchDTO> filterByMyTeam(List<MatchDTO> matches, boolean myTeam, Model model) {
+    if (!myTeam) {
+      return matches;
+    }
+    Object rawMyTeamIds = model.getAttribute("myTeamIds");
+    if (rawMyTeamIds instanceof Set<?> idSet && !idSet.isEmpty()) {
+      return matches.stream()
+          .filter(m -> idSet.contains(m.getHomeTeamId()) || idSet.contains(m.getAwayTeamId()))
+          .toList();
+    }
+    return matches;
+  }
+
+  private List<MatchDTO> filterByStatus(List<MatchDTO> matches, String status) {
+    if ("FINISHED".equalsIgnoreCase(status)) {
+      return matches.stream().filter(m -> "FINISHED".equals(m.getStatus())).toList();
+    }
+    if ("UPCOMING".equalsIgnoreCase(status)) {
+      return matches.stream()
+          .filter(m -> "SCHEDULED".equals(m.getStatus()) || "POSTPONED".equals(m.getStatus()))
+          .toList();
+    }
+    return matches;
+  }
+
+  private List<MatchDTO> filterByGoals(
+      List<MatchDTO> matches,
+      Integer minHomeGoals,
+      Integer maxHomeGoals,
+      Integer minAwayGoals,
+      Integer maxAwayGoals) {
+    return matches.stream()
+        .filter(m -> withinRange(m.getHomeGoals(), minHomeGoals, maxHomeGoals))
+        .filter(m -> withinRange(m.getAwayGoals(), minAwayGoals, maxAwayGoals))
+        .toList();
+  }
+
+  private boolean withinRange(Integer value, Integer min, Integer max) {
+    if (min != null && (value == null || value < min)) {
+      return false;
+    }
+    return max == null || (value != null && value <= max);
+  }
+
+  private List<MatchDTO> filterByLocationAndTime(
+      List<MatchDTO> matches, String location, String timeOfDay) {
+    List<MatchDTO> result = matches;
+    if (location != null && !location.isBlank()) {
+      String query = location.toLowerCase();
+      result =
+          result.stream()
+              .filter(m -> m.getLocation() != null && m.getLocation().toLowerCase().contains(query))
+              .toList();
+    }
+    if (timeOfDay != null && !timeOfDay.isBlank()) {
+      result =
+          result.stream()
+              .filter(m -> resolveTimeOfDay(m.getDateTime()).equalsIgnoreCase(timeOfDay))
+              .toList();
+    }
+    return result;
+  }
+
+  private List<MatchDTO> sortMatches(List<MatchDTO> matches, String sort, String dir) {
+    Comparator<MatchDTO> comparator =
+        switch (sort) {
+          case "status" -> Comparator.comparing(
+              m -> m.getStatus() == null ? "" : m.getStatus(), String.CASE_INSENSITIVE_ORDER);
+          case "location" -> Comparator.comparing(
+              m -> m.getLocation() == null ? "" : m.getLocation(), String.CASE_INSENSITIVE_ORDER);
+          case "homeGoals" -> Comparator.comparing(
+              MatchDTO::getHomeGoals, Comparator.nullsLast(Comparator.naturalOrder()));
+          case "awayGoals" -> Comparator.comparing(
+              MatchDTO::getAwayGoals, Comparator.nullsLast(Comparator.naturalOrder()));
+          default -> Comparator.comparing(
+              m -> m.getDateTime() == null ? "" : m.getDateTime(), String.CASE_INSENSITIVE_ORDER);
+        };
+    if ("desc".equalsIgnoreCase(dir)) {
+      comparator = comparator.reversed();
+    }
+    return matches.stream().sorted(comparator).toList();
   }
 
   private String resolveTimeOfDay(String dateTimeStr) {

@@ -148,6 +148,29 @@ final class UiComponents {
     alert.showAndWait();
   }
 
+  static boolean confirmDelete(String entityType, String entityName) {
+    ButtonType deleteBtn = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+    String target =
+        entityName != null && !entityName.isBlank()
+            ? entityType + " \"" + entityName + "\""
+            : "this " + entityType;
+    Alert alert =
+        new Alert(
+            Alert.AlertType.CONFIRMATION,
+            "Are you sure you want to delete " + target + "? This action cannot be undone.",
+            ButtonType.CANCEL,
+            deleteBtn);
+    alert.setTitle("SoccerNow — Confirm Delete");
+    alert.setHeaderText(null);
+    alert.setGraphic(alertBadge(true));
+    styleDialog(alert);
+    Node deleteNode = alert.getDialogPane().lookupButton(deleteBtn);
+    if (deleteNode != null) {
+      deleteNode.getStyleClass().add("button-danger");
+    }
+    return alert.showAndWait().orElse(ButtonType.CANCEL) == deleteBtn;
+  }
+
   private static StackPane alertBadge(boolean isError) {
     Circle bg = new Circle(18, Color.web(isError ? "#fef2f2" : "#edf7f1"));
     bg.setStroke(Color.web(isError ? "#fecaca" : "#bfe0d0"));

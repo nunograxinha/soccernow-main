@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>SoccerNow Sidebar</title>
+</head>
 <body>
   <aside class="sidebar" th:fragment="sidebar(activePage)"
          th:data-csrf-token="${_csrf != null ? _csrf.token : ''}"
@@ -101,15 +104,15 @@
         </div>
         <form id="changePasswordForm" onsubmit="submitChangePassword(event)">
           <div class="form-field">
-            <label>Current Password</label>
+            <label for="cpCurrent">Current Password</label>
             <input type="password" id="cpCurrent" placeholder="Enter current password" required>
           </div>
           <div class="form-field">
-            <label>New Password</label>
+            <label for="cpNew">New Password</label>
             <input type="password" id="cpNew" placeholder="At least 6 characters" minlength="6" required>
           </div>
           <div class="form-field">
-            <label>Confirm New Password</label>
+            <label for="cpConfirm">Confirm New Password</label>
             <input type="password" id="cpConfirm" placeholder="Repeat new password" minlength="6" required>
           </div>
           <div class="modal-actions">

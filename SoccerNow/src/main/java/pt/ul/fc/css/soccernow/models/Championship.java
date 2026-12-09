@@ -30,8 +30,6 @@ public class Championship {
   @Column(nullable = false)
   private String format; // "LEAGUE" or "KNOCKOUT"
 
-  public Championship() {}
-
   public Long getId() {
     return id;
   }

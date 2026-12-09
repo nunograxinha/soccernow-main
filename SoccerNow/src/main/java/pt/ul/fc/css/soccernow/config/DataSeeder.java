@@ -60,6 +60,7 @@ public class DataSeeder implements CommandLineRunner {
   private final ChampionshipRepository championshipRepository;
   private final StatisticsRepository statisticsRepository;
   private final PasswordEncoder passwordEncoder;
+  private final SeedProperties seedProperties;
 
   public DataSeeder(
       UserRepository userRepository,
@@ -69,7 +70,8 @@ public class DataSeeder implements CommandLineRunner {
       MatchRepository matchRepository,
       ChampionshipRepository championshipRepository,
       StatisticsRepository statisticsRepository,
-      PasswordEncoder passwordEncoder) {
+      PasswordEncoder passwordEncoder,
+      SeedProperties seedProperties) {
     this.userRepository = userRepository;
     this.playerRepository = playerRepository;
     this.refereeRepository = refereeRepository;
@@ -78,6 +80,7 @@ public class DataSeeder implements CommandLineRunner {
     this.championshipRepository = championshipRepository;
     this.statisticsRepository = statisticsRepository;
     this.passwordEncoder = passwordEncoder;
+    this.seedProperties = seedProperties;
   }
 
   @Override
@@ -91,9 +94,9 @@ public class DataSeeder implements CommandLineRunner {
 
     log.info("Seeding initial SoccerNow database...");
 
-    String adminHash = passwordEncoder.encode("admin123");
-    String playerHash = passwordEncoder.encode("pass123");
-    String refereeHash = passwordEncoder.encode("ref123");
+    String adminHash = passwordEncoder.encode(seedProperties.getAdminPassword());
+    String playerHash = passwordEncoder.encode(seedProperties.getPlayerPassword());
+    String refereeHash = passwordEncoder.encode(seedProperties.getRefereePassword());
 
     // Default administrator account
     userRepository.save(new Admin("admin", "admin@soccernow.io", adminHash));
@@ -223,7 +226,7 @@ public class DataSeeder implements CommandLineRunner {
     for (PlayerSeed seed : freeAgents) {
       if (userRepository.findByEmailIgnoreCase(seed.email()).isEmpty()) {
         if (playerHash == null) {
-          playerHash = passwordEncoder.encode("pass123");
+          playerHash = passwordEncoder.encode(seedProperties.getPlayerPassword());
         }
         playerRepository.save(
             new Player(seed.name(), seed.email(), playerHash, seed.position(), seed.jersey()));

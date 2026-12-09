@@ -58,7 +58,8 @@ class DataSeederTest {
             matchRepository,
             championshipRepository,
             statisticsRepository,
-            passwordEncoder)
+            passwordEncoder,
+            new SeedProperties())
         .run();
 
     assertEquals("Benfica", lisbon.getName());

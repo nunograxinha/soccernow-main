@@ -1,10 +1,12 @@
 package pt.ul.fc.css.soccernow.services;
 
 import jakarta.persistence.EntityNotFoundException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.ul.fc.css.soccernow.dtos.PlayerDTO;
@@ -107,48 +109,58 @@ public class TeamService {
             .findById(teamId)
             .orElseThrow(() -> new EntityNotFoundException(TEAM_NOT_FOUND + teamId));
 
-    if (playerIds != null) {
-      Set<Long> currentMemberIds = new HashSet<>();
-      for (Player existing : team.getPlayers()) {
-        currentMemberIds.add(existing.getId());
-      }
-
-      List<Player> requestedPlayers = new java.util.ArrayList<>();
-      for (Long playerId : playerIds) {
-        Player player =
-            playerRepository
-                .findById(playerId)
-                .orElseThrow(() -> new EntityNotFoundException("Player not found: " + playerId));
-        validatePlayerNotInAnotherTeam(player, teamId);
-        requestedPlayers.add(player);
-      }
-
-      // Preserve jersey numbers of players already on the team first
-      Set<Integer> usedJerseys = new HashSet<>();
-      for (Player player : requestedPlayers) {
-        if (currentMemberIds.contains(player.getId()) && player.getJerseyNumber() != null) {
-          usedJerseys.add(player.getJerseyNumber());
-        }
-      }
-
-      // Auto-assign next free jersey number for newly added players if conflicting or missing
-      for (Player player : requestedPlayers) {
-        if (!currentMemberIds.contains(player.getId())) {
-          if (player.getJerseyNumber() == null || usedJerseys.contains(player.getJerseyNumber())) {
-            player.setJerseyNumber(nextAvailableJerseyNumber(usedJerseys));
-            playerRepository.save(player);
-          }
-          usedJerseys.add(player.getJerseyNumber());
-        }
-      }
-
+    if (playerIds == null) {
       team.getPlayers().clear();
-      team.getPlayers().addAll(requestedPlayers);
-    } else {
-      team.getPlayers().clear();
+      return Mapper.toTeamDTO(teamRepository.save(team));
     }
 
+    Set<Long> currentMemberIds =
+        team.getPlayers().stream().map(Player::getId).collect(Collectors.toSet());
+    List<Player> requestedPlayers = loadAndValidatePlayers(playerIds, teamId);
+    Set<Integer> usedJerseys = collectPreservedJerseys(requestedPlayers, currentMemberIds);
+    assignMissingOrConflictingJerseys(requestedPlayers, currentMemberIds, usedJerseys);
+
+    team.getPlayers().clear();
+    team.getPlayers().addAll(requestedPlayers);
     return Mapper.toTeamDTO(teamRepository.save(team));
+  }
+
+  private List<Player> loadAndValidatePlayers(List<Long> playerIds, Long teamId) {
+    List<Player> requestedPlayers = new ArrayList<>();
+    for (Long playerId : playerIds) {
+      Player player =
+          playerRepository
+              .findById(playerId)
+              .orElseThrow(() -> new EntityNotFoundException("Player not found: " + playerId));
+      validatePlayerNotInAnotherTeam(player, teamId);
+      requestedPlayers.add(player);
+    }
+    return requestedPlayers;
+  }
+
+  private Set<Integer> collectPreservedJerseys(
+      List<Player> requestedPlayers, Set<Long> currentMemberIds) {
+    Set<Integer> usedJerseys = new HashSet<>();
+    for (Player player : requestedPlayers) {
+      if (currentMemberIds.contains(player.getId()) && player.getJerseyNumber() != null) {
+        usedJerseys.add(player.getJerseyNumber());
+      }
+    }
+    return usedJerseys;
+  }
+
+  private void assignMissingOrConflictingJerseys(
+      List<Player> requestedPlayers, Set<Long> currentMemberIds, Set<Integer> usedJerseys) {
+    for (Player player : requestedPlayers) {
+      if (currentMemberIds.contains(player.getId())) {
+        continue;
+      }
+      if (player.getJerseyNumber() == null || usedJerseys.contains(player.getJerseyNumber())) {
+        player.setJerseyNumber(nextAvailableJerseyNumber(usedJerseys));
+        playerRepository.save(player);
+      }
+      usedJerseys.add(player.getJerseyNumber());
+    }
   }
 
   @Transactional(readOnly = true)

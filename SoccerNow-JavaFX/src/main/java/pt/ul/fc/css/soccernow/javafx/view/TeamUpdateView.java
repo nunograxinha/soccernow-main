@@ -1,14 +1,10 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -196,44 +192,43 @@ public class TeamUpdateView {
   }
 
   private void fetchAvailablePlayers(Runnable onLoaded, Team team) {
-    HttpRequest request =
-        ApiConfig.requestBuilder("/players/free-agents").build();
+    HttpRequest request = ApiConfig.requestBuilder("/players/free-agents").build();
 
     ApiConfig.HTTP_CLIENT
         .sendAsync(request, HttpResponse.BodyHandlers.ofString())
         .thenApply(HttpResponse::body)
-        .thenAccept(
-            json ->
-                Platform.runLater(
-                    () -> {
-                      availablePlayers.clear();
-                      selectedPlayers.clear();
-                      if (team.getPlayers() != null) {
-                        for (Player tp : team.getPlayers()) {
-                          availablePlayers.add(tp);
-                          selectedPlayers.add(tp);
-                        }
-                      }
-                      if (json.trim().startsWith("[")) {
-                        JSONArray arr = new JSONArray(json);
-                        for (int i = 0; i < arr.length(); i++) {
-                          JSONObject obj = arr.getJSONObject(i);
-                          long id = obj.getLong("id");
-                          boolean alreadyAdded =
-                              availablePlayers.stream().anyMatch(p -> p.getId() == id);
-                          if (!alreadyAdded) {
-                            availablePlayers.add(
-                                new Player(
-                                    id,
-                                    obj.optString("username", ""),
-                                    obj.optString("email", ""),
-                                    obj.optString("position", ""),
-                                    obj.optInt("jerseyNumber", 0)));
-                          }
-                        }
-                      }
-                      onLoaded.run();
-                    }));
+        .thenAccept(json -> Platform.runLater(() -> populateAvailablePlayers(json, team, onLoaded)));
+  }
+
+  private void populateAvailablePlayers(String json, Team team, Runnable onLoaded) {
+    availablePlayers.clear();
+    selectedPlayers.clear();
+    if (team.getPlayers() != null) {
+      availablePlayers.addAll(team.getPlayers());
+      selectedPlayers.addAll(team.getPlayers());
+    }
+    appendFreeAgents(json);
+    onLoaded.run();
+  }
+
+  private void appendFreeAgents(String json) {
+    if (!json.trim().startsWith("[")) {
+      return;
+    }
+    JSONArray arr = new JSONArray(json);
+    for (int i = 0; i < arr.length(); i++) {
+      JSONObject obj = arr.getJSONObject(i);
+      long id = obj.getLong("id");
+      if (availablePlayers.stream().noneMatch(p -> p.getId() == id)) {
+        availablePlayers.add(
+            new Player(
+                id,
+                obj.optString("username", ""),
+                obj.optString("email", ""),
+                obj.optString("position", ""),
+                obj.optInt("jerseyNumber", 0)));
+      }
+    }
   }
 
   private void refreshAvailableCombo(ComboBox<Player> comboPlayers) {

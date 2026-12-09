@@ -1,6 +1,5 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
@@ -10,8 +9,6 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
@@ -29,6 +26,7 @@ import pt.ul.fc.css.soccernow.javafx.model.Player;
 import pt.ul.fc.css.soccernow.javafx.model.Team;
 
 public class TeamListView {
+  private static final String PLAYERS_KEY = "players";
   private final ObservableList<Team> teams = FXCollections.observableArrayList();
 
   public void show(Stage stage) {
@@ -87,7 +85,7 @@ public class TeamListView {
     btnDelete.setOnAction(
         e -> {
           Team selected = table.getSelectionModel().getSelectedItem();
-          if (selected != null) {
+          if (selected != null && UiComponents.confirmDelete("team", selected.getName())) {
             deleteTeam(selected.getId(), this::fetchTeams);
           }
         });
@@ -119,45 +117,50 @@ public class TeamListView {
   }
 
   private void fetchTeams() {
-    HttpRequest request =
-        ApiConfig.requestBuilder("/teams").build();
+    HttpRequest request = ApiConfig.requestBuilder("/teams").build();
 
     ApiConfig.HTTP_CLIENT
         .sendAsync(request, HttpResponse.BodyHandlers.ofString())
         .thenApply(HttpResponse::body)
-        .thenAccept(
-            json ->
-                Platform.runLater(
-                    () -> {
-                      teams.clear();
-                      if (!json.trim().startsWith("[")) return;
-                      JSONArray arr = new JSONArray(json);
-                      for (int i = 0; i < arr.length(); i++) {
-                        JSONObject obj = arr.getJSONObject(i);
-                        List<Player> squad = new ArrayList<>();
-                        if (obj.has("players") && !obj.isNull("players")) {
-                          JSONArray playersArr = obj.getJSONArray("players");
-                          for (int j = 0; j < playersArr.length(); j++) {
-                            JSONObject pObj = playersArr.getJSONObject(j);
-                            squad.add(
-                                new Player(
-                                    pObj.getLong("id"),
-                                    pObj.optString("username", ""),
-                                    pObj.optString("email", ""),
-                                    pObj.optString("position", ""),
-                                    pObj.optInt("jerseyNumber", 0)));
-                          }
-                        }
-                        teams.add(
-                            new Team(
-                                obj.getLong("id"),
-                                obj.optString("name", ""),
-                                obj.optString("city", ""),
-                                obj.optString("matchHistory", ""),
-                                obj.optString("achievements", ""),
-                                squad));
-                      }
-                    }));
+        .thenAccept(json -> Platform.runLater(() -> parseTeams(json)));
+  }
+
+  private void parseTeams(String json) {
+    teams.clear();
+    if (!json.trim().startsWith("[")) {
+      return;
+    }
+    JSONArray arr = new JSONArray(json);
+    for (int i = 0; i < arr.length(); i++) {
+      JSONObject obj = arr.getJSONObject(i);
+      teams.add(
+          new Team(
+              obj.getLong("id"),
+              obj.optString("name", ""),
+              obj.optString("city", ""),
+              obj.optString("matchHistory", ""),
+              obj.optString("achievements", ""),
+              parseSquad(obj)));
+    }
+  }
+
+  private List<Player> parseSquad(JSONObject obj) {
+    List<Player> squad = new ArrayList<>();
+    if (!obj.has(PLAYERS_KEY) || obj.isNull(PLAYERS_KEY)) {
+      return squad;
+    }
+    JSONArray playersArr = obj.getJSONArray(PLAYERS_KEY);
+    for (int j = 0; j < playersArr.length(); j++) {
+      JSONObject pObj = playersArr.getJSONObject(j);
+      squad.add(
+          new Player(
+              pObj.getLong("id"),
+              pObj.optString("username", ""),
+              pObj.optString("email", ""),
+              pObj.optString("position", ""),
+              pObj.optInt("jerseyNumber", 0)));
+    }
+    return squad;
   }
 
   private void deleteTeam(long id, Runnable onSuccess) {

@@ -12,9 +12,11 @@ public final class ApiConfig {
 
   public static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
 
+  private static final String DEFAULT_ROLE = "PLAYER";
+
   private static volatile String authHeader = null;
   private static volatile String currentUser = null;
-  private static volatile String currentRole = "PLAYER";
+  private static volatile String currentRole = DEFAULT_ROLE;
 
   private ApiConfig() {}
 
@@ -28,13 +30,13 @@ public final class ApiConfig {
   public static void setCredentials(
       String loginIdentifier, String displayName, String password, String role) {
     currentUser = displayName != null && !displayName.isBlank() ? displayName : loginIdentifier;
-    currentRole = role != null && !role.isBlank() ? role : "PLAYER";
+    currentRole = role != null && !role.isBlank() ? role : DEFAULT_ROLE;
     authHeader = encodeBasicAuth(loginIdentifier, password);
   }
 
   public static void clearCredentials() {
     currentUser = null;
-    currentRole = "PLAYER";
+    currentRole = DEFAULT_ROLE;
     authHeader = null;
   }
 

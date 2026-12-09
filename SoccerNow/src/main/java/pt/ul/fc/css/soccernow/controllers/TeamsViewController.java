@@ -2,6 +2,7 @@ package pt.ul.fc.css.soccernow.controllers;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,42 +33,68 @@ public class TeamsViewController {
       Model model) {
 
     List<TeamDTO> teams = teamService.getAllTeams();
+    teams = filterByName(teams, name);
+    teams = filterByPlayerCount(teams, playerCount);
+    teams = filterByAchievements(teams, achievements);
+    teams = filterByMissingPosition(teams, missingPosition);
+    teams = sortTeams(teams, sort, dir);
 
-    if (name != null && !name.isBlank()) {
-      teams =
-          teams.stream()
-              .filter(t -> t.getName() != null && t.getName().toLowerCase().startsWith(name.toLowerCase()))
-              .toList();
-    }
-    if (playerCount != null) {
-      teams =
-          teams.stream()
-              .filter(t -> t.getPlayers() != null && t.getPlayers().size() == playerCount)
-              .toList();
-    }
-    if (achievements != null && !achievements.isBlank()) {
-      teams =
-          teams.stream()
-              .filter(
-                  t ->
-                      t.getAchievements() != null
-                          && t.getAchievements().toLowerCase().contains(achievements.toLowerCase()))
-              .toList();
-    }
-    if (missingPosition != null && !missingPosition.isBlank()) {
-      teams =
-          teams.stream()
-              .filter(
-                  t ->
-                      t.getPlayers() == null
-                          || t.getPlayers().stream()
-                              .noneMatch(
-                                  p ->
-                                      p.getPosition() != null
-                                          && p.getPosition().equalsIgnoreCase(missingPosition)))
-              .toList();
-    }
+    model.addAttribute("teams", teams);
+    model.addAttribute("freeAgentPlayers", playerService.getFreeAgentPlayers());
+    model.addAttribute("sort", sort);
+    model.addAttribute("dir", dir);
+    return "teams";
+  }
 
+  private List<TeamDTO> filterByName(List<TeamDTO> teams, String name) {
+    if (name == null || name.isBlank()) {
+      return teams;
+    }
+    String query = name.toLowerCase(Locale.ROOT);
+    return teams.stream()
+        .filter(t -> t.getName() != null && t.getName().toLowerCase(Locale.ROOT).startsWith(query))
+        .toList();
+  }
+
+  private List<TeamDTO> filterByPlayerCount(List<TeamDTO> teams, Integer playerCount) {
+    if (playerCount == null) {
+      return teams;
+    }
+    return teams.stream()
+        .filter(t -> t.getPlayers() != null && t.getPlayers().size() == playerCount)
+        .toList();
+  }
+
+  private List<TeamDTO> filterByAchievements(List<TeamDTO> teams, String achievements) {
+    if (achievements == null || achievements.isBlank()) {
+      return teams;
+    }
+    String query = achievements.toLowerCase(Locale.ROOT);
+    return teams.stream()
+        .filter(
+            t ->
+                t.getAchievements() != null
+                    && t.getAchievements().toLowerCase(Locale.ROOT).contains(query))
+        .toList();
+  }
+
+  private List<TeamDTO> filterByMissingPosition(List<TeamDTO> teams, String missingPosition) {
+    if (missingPosition == null || missingPosition.isBlank()) {
+      return teams;
+    }
+    return teams.stream()
+        .filter(
+            t ->
+                t.getPlayers() == null
+                    || t.getPlayers().stream()
+                        .noneMatch(
+                            p ->
+                                p.getPosition() != null
+                                    && p.getPosition().equalsIgnoreCase(missingPosition)))
+        .toList();
+  }
+
+  private List<TeamDTO> sortTeams(List<TeamDTO> teams, String sort, String dir) {
     Comparator<TeamDTO> comparator =
         switch (sort) {
           case "city" -> Comparator.comparing(
@@ -80,12 +107,6 @@ public class TeamsViewController {
     if ("desc".equalsIgnoreCase(dir)) {
       comparator = comparator.reversed();
     }
-    teams = teams.stream().sorted(comparator).toList();
-
-    model.addAttribute("teams", teams);
-    model.addAttribute("freeAgentPlayers", playerService.getFreeAgentPlayers());
-    model.addAttribute("sort", sort);
-    model.addAttribute("dir", dir);
-    return "teams";
+    return teams.stream().sorted(comparator).toList();
   }
 }

@@ -1,13 +1,8 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import javafx.application.Platform;
-import javafx.geometry.HPos;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -27,6 +22,28 @@ public class UserRegisterView {
   public void show(Stage stage) {
     stage.setTitle("SoccerNow — Register User");
 
+    VBox playerCard = buildPlayerCard(stage);
+    VBox refereeCard = buildRefereeCard(stage);
+
+    HBox.setHgrow(playerCard, Priority.ALWAYS);
+    HBox.setHgrow(refereeCard, Priority.ALWAYS);
+    HBox forms = new HBox(16, playerCard, refereeCard);
+
+    Button btnCancel = new Button("Back to Hub");
+    btnCancel.getStyleClass().add("button-secondary");
+    btnCancel.setOnAction(e -> Main.showMenu(stage));
+
+    BorderPane root =
+        UiComponents.pageShell(
+            "Register User",
+            "Onboard new futsal athletes or match officials into SoccerNow.",
+            UiComponents.scrollable(UiComponents.paddedContent(forms)),
+            UiComponents.footerBar(btnCancel));
+
+    Main.setContent(stage, root);
+  }
+
+  private VBox buildPlayerCard(Stage stage) {
     TextField txtPlayerUsername = new TextField();
     txtPlayerUsername.setPromptText("e.g. Lucas Martins");
     txtPlayerUsername.setMaxWidth(Double.MAX_VALUE);
@@ -52,19 +69,47 @@ public class UserRegisterView {
     btnRegisterPlayer.setMaxWidth(Double.MAX_VALUE);
     Label lblPlayerStatus = UiComponents.errorLabel();
 
-    VBox playerCard =
-        UiComponents.sectionCard(
-            "Register Player",
-            new VBox(
-                10,
-                UiComponents.labeledField("FULL NAME / USERNAME", txtPlayerUsername),
-                UiComponents.labeledField("EMAIL", txtPlayerEmail),
-                UiComponents.labeledField("PASSWORD", txtPlayerPassword),
-                UiComponents.labeledField("COURT POSITION", comboPosition),
-                UiComponents.labeledField("JERSEY NUMBER", txtJersey),
-                btnRegisterPlayer,
-                lblPlayerStatus));
+    btnRegisterPlayer.setOnAction(
+        e -> {
+          if (txtPlayerUsername.getText().isBlank()
+              || txtPlayerEmail.getText().isBlank()
+              || txtPlayerPassword.getText().isBlank()
+              || comboPosition.getValue() == null
+              || txtJersey.getText().isBlank()) {
+            lblPlayerStatus.setText("All fields are required.");
+            return;
+          }
+          int jersey;
+          try {
+            jersey = Integer.parseInt(txtJersey.getText().trim());
+          } catch (NumberFormatException ex) {
+            lblPlayerStatus.setText("Jersey # must be a valid integer.");
+            return;
+          }
+          JSONObject body =
+              new JSONObject()
+                  .put("username", txtPlayerUsername.getText().trim())
+                  .put("email", txtPlayerEmail.getText().trim())
+                  .put("password", txtPlayerPassword.getText())
+                  .put("position", comboPosition.getValue())
+                  .put("jerseyNumber", jersey);
+          submitRegistration(stage, "/players", body, lblPlayerStatus);
+        });
 
+    return UiComponents.sectionCard(
+        "Register Player",
+        new VBox(
+            10,
+            UiComponents.labeledField("FULL NAME / USERNAME", txtPlayerUsername),
+            UiComponents.labeledField("EMAIL", txtPlayerEmail),
+            UiComponents.labeledField("PASSWORD", txtPlayerPassword),
+            UiComponents.labeledField("COURT POSITION", comboPosition),
+            UiComponents.labeledField("JERSEY NUMBER", txtJersey),
+            btnRegisterPlayer,
+            lblPlayerStatus));
+  }
+
+  private VBox buildRefereeCard(Stage stage) {
     TextField txtRefUsername = new TextField();
     txtRefUsername.setPromptText("e.g. Sophia Official");
     txtRefUsername.setMaxWidth(Double.MAX_VALUE);
@@ -84,73 +129,6 @@ public class UserRegisterView {
     btnRegisterReferee.setMaxWidth(Double.MAX_VALUE);
     Label lblRefereeStatus = UiComponents.errorLabel();
 
-    VBox refereeCard =
-        UiComponents.sectionCard(
-            "Register Referee",
-            new VBox(
-                10,
-                UiComponents.labeledField("FULL NAME / USERNAME", txtRefUsername),
-                UiComponents.labeledField("EMAIL", txtRefEmail),
-                UiComponents.labeledField("PASSWORD", txtRefPassword),
-                chkCertified,
-                btnRegisterReferee,
-                lblRefereeStatus));
-
-    HBox.setHgrow(playerCard, Priority.ALWAYS);
-    HBox.setHgrow(refereeCard, Priority.ALWAYS);
-    HBox forms = new HBox(16, playerCard, refereeCard);
-
-    Button btnCancel = new Button("Back to Hub");
-    btnCancel.getStyleClass().add("button-secondary");
-    btnCancel.setOnAction(e -> Main.showMenu(stage));
-
-    btnRegisterPlayer.setOnAction(
-        e -> {
-          if (txtPlayerUsername.getText().isBlank()
-              || txtPlayerEmail.getText().isBlank()
-              || txtPlayerPassword.getText().isBlank()
-              || comboPosition.getValue() == null
-              || txtJersey.getText().isBlank()) {
-            lblPlayerStatus.setText("All fields are required.");
-            return;
-          }
-          int jersey;
-          try {
-            jersey = Integer.parseInt(txtJersey.getText().trim());
-          } catch (NumberFormatException ex) {
-            lblPlayerStatus.setText("Jersey # must be a valid integer.");
-            return;
-          }
-
-          JSONObject body =
-              new JSONObject()
-                  .put("username", txtPlayerUsername.getText().trim())
-                  .put("email", txtPlayerEmail.getText().trim())
-                  .put("password", txtPlayerPassword.getText())
-                  .put("position", comboPosition.getValue())
-                  .put("jerseyNumber", jersey);
-
-          HttpRequest request =
-              ApiConfig.requestBuilder("/players")
-                  .header("Content-Type", "application/json")
-                  .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                  .build();
-
-          ApiConfig.HTTP_CLIENT
-              .sendAsync(request, HttpResponse.BodyHandlers.ofString())
-              .thenApply(HttpResponse::statusCode)
-              .thenAccept(
-                  status ->
-                      Platform.runLater(
-                          () -> {
-                            if (status == 200 || status == 201) {
-                              Main.showMenu(stage);
-                            } else {
-                              lblPlayerStatus.setText("Registration failed: HTTP " + status);
-                            }
-                          }));
-        });
-
     btnRegisterReferee.setOnAction(
         e -> {
           if (txtRefUsername.getText().isBlank()
@@ -159,42 +137,47 @@ public class UserRegisterView {
             lblRefereeStatus.setText("All fields are required.");
             return;
           }
-
           JSONObject body =
               new JSONObject()
                   .put("username", txtRefUsername.getText().trim())
                   .put("email", txtRefEmail.getText().trim())
                   .put("password", txtRefPassword.getText())
                   .put("certified", chkCertified.isSelected());
-
-          HttpRequest request =
-              ApiConfig.requestBuilder("/referees")
-                  .header("Content-Type", "application/json")
-                  .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                  .build();
-
-          ApiConfig.HTTP_CLIENT
-              .sendAsync(request, HttpResponse.BodyHandlers.ofString())
-              .thenApply(HttpResponse::statusCode)
-              .thenAccept(
-                  status ->
-                      Platform.runLater(
-                          () -> {
-                            if (status == 200 || status == 201) {
-                              Main.showMenu(stage);
-                            } else {
-                              lblRefereeStatus.setText("Registration failed: HTTP " + status);
-                            }
-                          }));
+          submitRegistration(stage, "/referees", body, lblRefereeStatus);
         });
 
-    BorderPane root =
-        UiComponents.pageShell(
-            "Register User",
-            "Onboard new futsal athletes or match officials into SoccerNow.",
-            UiComponents.scrollable(UiComponents.paddedContent(forms)),
-            UiComponents.footerBar(btnCancel));
+    return UiComponents.sectionCard(
+        "Register Referee",
+        new VBox(
+            10,
+            UiComponents.labeledField("FULL NAME / USERNAME", txtRefUsername),
+            UiComponents.labeledField("EMAIL", txtRefEmail),
+            UiComponents.labeledField("PASSWORD", txtRefPassword),
+            chkCertified,
+            btnRegisterReferee,
+            lblRefereeStatus));
+  }
 
-    Main.setContent(stage, root);
+  private void submitRegistration(
+      Stage stage, String endpoint, JSONObject body, Label statusLabel) {
+    HttpRequest request =
+        ApiConfig.requestBuilder(endpoint)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+            .build();
+
+    ApiConfig.HTTP_CLIENT
+        .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        .thenApply(HttpResponse::statusCode)
+        .thenAccept(
+            status ->
+                Platform.runLater(
+                    () -> {
+                      if (status == 200 || status == 201) {
+                        Main.showMenu(stage);
+                      } else {
+                        statusLabel.setText("Registration failed: HTTP " + status);
+                      }
+                    }));
   }
 }

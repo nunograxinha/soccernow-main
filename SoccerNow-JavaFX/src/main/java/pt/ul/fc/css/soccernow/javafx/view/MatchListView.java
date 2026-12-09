@@ -1,6 +1,5 @@
 package pt.ul.fc.css.soccernow.javafx.view;
 
-import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -9,19 +8,16 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
-import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -233,52 +229,34 @@ public class MatchListView {
     return obj.has(key) && !obj.isNull(key) ? obj.getLong(key) : null;
   }
 
-  private static Integer optInt(JSONObject obj, String key) {
-    return obj.has(key) && !obj.isNull(key) ? obj.getInt(key) : null;
-  }
-
   private void fetchMatches() {
-    HttpRequest request =
-        ApiConfig.requestBuilder("/matches").build();
+    HttpRequest request = ApiConfig.requestBuilder("/matches").build();
 
     ApiConfig.HTTP_CLIENT
         .sendAsync(request, HttpResponse.BodyHandlers.ofString())
         .thenApply(HttpResponse::body)
-        .thenAccept(
-            json ->
-                Platform.runLater(
-                    () -> {
-                      matches.clear();
-                      if (!json.trim().startsWith("[")) return;
-                      JSONArray arr = new JSONArray(json);
-                      for (int i = 0; i < arr.length(); i++) {
-                        JSONObject obj = arr.getJSONObject(i);
-                        Long homeTeamId = optLong(obj, "homeTeamId");
-                        String homeTeam = homeTeamId != null ? getTeamNameById(homeTeamId) : "";
-                        Long awayTeamId = optLong(obj, "awayTeamId");
-                        String awayTeam = awayTeamId != null ? getTeamNameById(awayTeamId) : "";
-                        Integer homeGoals = optInt(obj, "homeGoals");
-                        Integer awayGoals = optInt(obj, "awayGoals");
-                        boolean friendly = obj.optBoolean("friendly", false);
-                        String matchType = friendly ? "Friendly" : "Championship";
-                        Long championshipId = optLong(obj, "championshipId");
-                        String championship =
-                            championshipId != null ? getChampionshipNameById(championshipId) : "";
+        .thenAccept(json -> Platform.runLater(() -> parseMatches(json)));
+  }
 
-                        matches.add(
-                            new MatchSummary(
-                                obj.getLong("id"),
-                                homeTeam,
-                                awayTeam,
-                                obj.optString("location", ""),
-                                obj.optString("dateTime", ""),
-                                obj.optString("status", ""),
-                                matchType,
-                                championship,
-                                homeGoals,
-                                awayGoals));
-                      }
-                    }));
+  private void parseMatches(String json) {
+    matches.clear();
+    if (!json.trim().startsWith("[")) {
+      return;
+    }
+    JSONArray arr = new JSONArray(json);
+    for (int i = 0; i < arr.length(); i++) {
+      matches.add(toMatchSummary(arr.getJSONObject(i)));
+    }
+  }
+
+  private MatchSummary toMatchSummary(JSONObject obj) {
+    Long homeTeamId = optLong(obj, "homeTeamId");
+    String homeTeam = homeTeamId != null ? getTeamNameById(homeTeamId) : "";
+    Long awayTeamId = optLong(obj, "awayTeamId");
+    String awayTeam = awayTeamId != null ? getTeamNameById(awayTeamId) : "";
+    Long championshipId = optLong(obj, "championshipId");
+    String championship = championshipId != null ? getChampionshipNameById(championshipId) : "";
+    return new MatchSummary(obj, homeTeam, awayTeam, championship);
   }
 
   private void showResultDialog(
@@ -430,27 +408,21 @@ public class MatchListView {
     final Integer homeGoals;
     final Integer awayGoals;
 
-    MatchSummary(
-        long id,
-        String homeTeam,
-        String awayTeam,
-        String location,
-        String dateTime,
-        String status,
-        String matchType,
-        String championship,
-        Integer homeGoals,
-        Integer awayGoals) {
-      this.id = id;
+    MatchSummary(JSONObject obj, String homeTeam, String awayTeam, String championship) {
+      this.id = obj.getLong("id");
       this.homeTeam = homeTeam;
       this.awayTeam = awayTeam;
-      this.location = location;
-      this.dateTime = dateTime;
-      this.status = status;
-      this.matchType = matchType;
+      this.location = obj.optString("location", "");
+      this.dateTime = obj.optString("dateTime", "");
+      this.status = obj.optString("status", "");
+      this.matchType = obj.optBoolean("friendly", false) ? "Friendly" : "Championship";
       this.championship = championship;
-      this.homeGoals = homeGoals;
-      this.awayGoals = awayGoals;
+      this.homeGoals = optInt(obj, "homeGoals");
+      this.awayGoals = optInt(obj, "awayGoals");
+    }
+
+    private static Integer optInt(JSONObject obj, String key) {
+      return obj.has(key) && !obj.isNull(key) ? obj.getInt(key) : null;
     }
   }
 }

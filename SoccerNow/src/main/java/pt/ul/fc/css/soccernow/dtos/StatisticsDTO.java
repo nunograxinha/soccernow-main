@@ -32,33 +32,6 @@ public class StatisticsDTO {
   private String homeTeam;
   private String awayTeam;
 
-  public StatisticsDTO() {}
-
-  public StatisticsDTO(
-      Long id,
-      Integer goals,
-      Integer yellowCards,
-      Integer redCards,
-      Long playerId,
-      String playerName,
-      Long matchId,
-      LocalDateTime matchDateTime,
-      String matchLocation,
-      String homeTeam,
-      String awayTeam) {
-    this.id = id;
-    this.goals = goals;
-    this.yellowCards = yellowCards;
-    this.redCards = redCards;
-    this.playerId = playerId;
-    this.playerName = playerName;
-    this.matchId = matchId;
-    this.matchDateTime = matchDateTime;
-    this.matchLocation = matchLocation;
-    this.homeTeam = homeTeam;
-    this.awayTeam = awayTeam;
-  }
-
   public Long getId() {
     return id;
   }

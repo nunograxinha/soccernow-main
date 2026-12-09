@@ -211,66 +211,9 @@ public class Main extends Application {
     demoRow.setAlignment(Pos.CENTER);
 
     btnLogin.setOnAction(
-        e -> {
-          String username = txtUser.getText().trim();
-          String password = txtPass.getText();
-          if (username.isEmpty() || password.isEmpty()) {
-            lblStatus.setText("Please fill in both fields.");
-            return;
-          }
-
-          btnLogin.setDisable(true);
-          lblStatus.setStyle("-fx-text-fill: #059669; -fx-font-size: 12px;");
-          lblStatus.setText("Authenticating...");
-
-          HttpRequest request =
-              HttpRequest.newBuilder()
-                  .uri(URI.create(ApiConfig.BASE_URL + "/auth/me"))
-                  .header("Authorization", ApiConfig.encodeBasicAuth(username, password))
-                  .GET()
-                  .build();
-
-          ApiConfig.HTTP_CLIENT
-              .sendAsync(request, HttpResponse.BodyHandlers.ofString())
-              .thenAccept(
-                  resp ->
-                      Platform.runLater(
-                          () -> {
-                            btnLogin.setDisable(false);
-                            if (resp.statusCode() == 200) {
-                              String displayName = username;
-                              String role = "PLAYER";
-                              try {
-                                JSONObject me = new JSONObject(resp.body());
-                                displayName = me.optString("username", username);
-                                JSONArray roles = me.optJSONArray("roles");
-                                if (roles != null && !roles.isEmpty()) {
-                                  role = roles.getString(0).replace("ROLE_", "");
-                                }
-                              } catch (Exception ignored) {
-                                // Fallback to login identifier and PLAYER role
-                              }
-                              ApiConfig.setCredentials(username, displayName, password, role);
-                              showMenu(stage);
-                            } else if (resp.statusCode() == 401 || resp.statusCode() == 403) {
-                              lblStatus.setStyle(ERROR_LABEL_STYLE);
-                              lblStatus.setText("Invalid username or password.");
-                            } else {
-                              lblStatus.setStyle(ERROR_LABEL_STYLE);
-                              lblStatus.setText("Unexpected response: HTTP " + resp.statusCode());
-                            }
-                          }))
-              .exceptionally(
-                  ex -> {
-                    Platform.runLater(
-                        () -> {
-                          btnLogin.setDisable(false);
-                          lblStatus.setStyle(ERROR_LABEL_STYLE);
-                          lblStatus.setText("Cannot reach backend at " + ApiConfig.BASE_URL);
-                        });
-                    return null;
-                  });
-        });
+        e ->
+            authenticate(
+                stage, txtUser.getText().trim(), txtPass.getText(), btnLogin, lblStatus));
 
     VBox card =
         new VBox(14, badge, title, subtitle, txtUser, txtPass, btnLogin, demoRow, lblStatus);
@@ -285,6 +228,80 @@ public class Main extends Application {
 
     stage.setTitle("SoccerNow — Sign In");
     setContent(stage, wrapper);
+  }
+
+  private static void authenticate(
+      Stage stage, String username, String password, Button btnLogin, Label lblStatus) {
+    if (username.isEmpty() || password.isEmpty()) {
+      lblStatus.setText("Please fill in both fields.");
+      return;
+    }
+
+    btnLogin.setDisable(true);
+    lblStatus.setStyle("-fx-text-fill: #059669; -fx-font-size: 12px;");
+    lblStatus.setText("Authenticating...");
+
+    HttpRequest request =
+        HttpRequest.newBuilder()
+            .uri(URI.create(ApiConfig.BASE_URL + "/auth/me"))
+            .header("Authorization", ApiConfig.encodeBasicAuth(username, password))
+            .GET()
+            .build();
+
+    ApiConfig.HTTP_CLIENT
+        .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        .thenAccept(
+            resp ->
+                Platform.runLater(
+                    () -> handleAuthResponse(stage, username, password, resp, btnLogin, lblStatus)))
+        .exceptionally(
+            ex -> {
+              Platform.runLater(
+                  () -> {
+                    btnLogin.setDisable(false);
+                    lblStatus.setStyle(ERROR_LABEL_STYLE);
+                    lblStatus.setText("Cannot reach backend at " + ApiConfig.BASE_URL);
+                  });
+              return null;
+            });
+  }
+
+  private static void handleAuthResponse(
+      Stage stage,
+      String username,
+      String password,
+      HttpResponse<String> resp,
+      Button btnLogin,
+      Label lblStatus) {
+    btnLogin.setDisable(false);
+    if (resp.statusCode() == 200) {
+      String[] profile = parseUserProfile(resp.body(), username);
+      ApiConfig.setCredentials(username, profile[0], password, profile[1]);
+      showMenu(stage);
+      return;
+    }
+    lblStatus.setStyle(ERROR_LABEL_STYLE);
+    if (resp.statusCode() == 401 || resp.statusCode() == 403) {
+      lblStatus.setText("Invalid username or password.");
+    } else {
+      lblStatus.setText("Unexpected response: HTTP " + resp.statusCode());
+    }
+  }
+
+  private static String[] parseUserProfile(String body, String fallbackUsername) {
+    String displayName = fallbackUsername;
+    String role = "PLAYER";
+    try {
+      JSONObject me = new JSONObject(body);
+      displayName = me.optString("username", fallbackUsername);
+      JSONArray roles = me.optJSONArray("roles");
+      if (roles != null && !roles.isEmpty()) {
+        role = roles.getString(0).replace("ROLE_", "");
+      }
+    } catch (Exception ignored) {
+      // Fallback to login identifier and PLAYER role
+    }
+    return new String[] {displayName, role};
   }
 
   @Override
